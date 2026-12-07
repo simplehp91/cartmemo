@@ -1,0 +1,176 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { formatDate } from '@/domain/dates';
+import { formatMoney } from '@/domain/money';
+import { normalizeReceiptName } from '@/domain/normalize';
+import { lastObservationPerBranch } from '@/domain/prices';
+import { findShrinkflation } from '@/domain/shrinkflation';
+import { formatPackSize } from '@/domain/units';
+import type { ListItem } from '@/domain/types';
+import { useHousehold } from '@/state/store';
+import { Button, Header, Meta, Screen, Snackbar } from '@/ui/kit';
+import { useColors } from '@/ui/theme';
+
+export default function ListDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const listId = Array.isArray(id) ? id[0] : id;
+  const { db, t, locale, ready, addItem, toggleItem, deleteItem, deleteList, renameList, undo, dismissUndo, logPriceView } = useHousehold();
+  const colors = useColors();
+  const [draft, setDraft] = useState('');
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  if (!ready || !db || !listId) return null;
+  const list = db.lists.find((row) => row.id === listId && row.deletedAt == null);
+  if (!list) return <Screen><Header title={t('listsHeading')} back /></Screen>;
+
+  const items = db.items.filter((item) => item.listId === list.id && item.deletedAt == null);
+  const suggestions = db.productLines
+    .filter((product) => {
+      if (product.deletedAt || !draft.trim()) return false;
+      const query = normalizeReceiptName(draft);
+      const name = normalizeReceiptName(product.name);
+      return name.includes(query) && name !== query;
+    })
+    .slice(0, 5);
+
+  const submit = (name: string) => {
+    addItem(list.id, name);
+    setDraft('');
+  };
+
+  return (
+    <Screen
+      footer={
+        undo ? <Snackbar text={undo.text} action={t('undo')} onAction={() => { undo.run(); dismissUndo(); }} /> : undefined
+      }
+    >
+      <Header
+        title={list.name}
+        back
+        right={
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => {
+                setNameDraft(list.name);
+                setEditingName(true);
+              }}
+              hitSlop={8}
+            >
+              <Text style={{ color: colors.green, fontWeight: '700' }}>✎</Text>
+            </Pressable>
+            <Pressable onPress={() => deleteList(list.id)} hitSlop={8}>
+              <Text style={{ color: colors.chili, fontWeight: '700' }}>{t('delete')}</Text>
+            </Pressable>
+          </View>
+        }
+      />
+      {editingName ? (
+        <TextInput
+          value={nameDraft}
+          onChangeText={setNameDraft}
+          onBlur={() => {
+            renameList(list.id, nameDraft);
+            setEditingName(false);
+          }}
+          style={[styles.rename, { color: colors.ink, borderColor: colors.line }]}
+        />
+      ) : null}
+      <View style={[styles.addRow, { backgroundColor: colors.card, borderColor: colors.line }]}>
+        <TextInput
+          value={draft}
+          onChangeText={setDraft}
+          onSubmitEditing={() => submit(draft)}
+          placeholder={t('addItemPlaceholder')}
+          placeholderTextColor={colors.muted}
+          style={[styles.addInput, { color: colors.ink }]}
+        />
+        <Pressable onPress={() => submit(draft)} style={[styles.addButton, { backgroundColor: colors.green }]}>
+          <Text style={{ color: colors.greenInk, fontWeight: '800' }}>{t('add')}</Text>
+        </Pressable>
+      </View>
+      {suggestions.map((product) => (
+        <Pressable key={product.id} onPress={() => submit(product.name)}>
+          <Text style={{ color: colors.green, fontWeight: '600' }}>{product.name}</Text>
+        </Pressable>
+      ))}
+      <Button label={t('capture')} onPress={() => router.push({ pathname: '/receipt/capture', params: { listId: list.id } })} />
+      <Section title={t('stillNeed')} items={items.filter((item) => !item.checked)} />
+      <Section title={t('bought')} items={items.filter((item) => item.checked)} />
+      {items.length === 0 ? <Text style={{ color: colors.muted }}>{t('emptyItems')}</Text> : null}
+    </Screen>
+  );
+
+  function Section({ title, items: rows }: { title: string; items: ListItem[] }) {
+    if (rows.length === 0) return null;
+    return (
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.muted }]}>{title}</Text>
+        {rows.map((item) => {
+          const latest = item.productLineId ? lastObservationPerBranch(db!.observations, item.productLineId)[0] : undefined;
+          const branch = latest ? db!.branches.find((row) => row.id === latest.branchId) : undefined;
+          const shrunk = item.productLineId
+            ? db!.branches.some((row) => findShrinkflation(db!.observations, item.productLineId as string, row.id))
+            : false;
+          const size = latest
+            ? formatPackSize(latest.sizeAmount, latest.sizeUnit, latest.packCount, t('piecesWord'))
+            : item.sizeLabel;
+          return (
+            <View key={item.id} style={[styles.item, { backgroundColor: colors.card, borderColor: colors.line, opacity: item.checked ? 0.55 : 1 }]}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: item.checked }}
+                onPress={() => toggleItem(item.id)}
+                hitSlop={6}
+                style={styles.checkHit}
+              >
+                <View style={[styles.check, { borderColor: item.checked ? colors.green : colors.line, backgroundColor: item.checked ? colors.green : 'transparent' }]}>
+                  {item.checked ? <Text style={{ color: colors.greenInk, fontWeight: '800' }}>✓</Text> : null}
+                </View>
+              </Pressable>
+              <Pressable
+                style={styles.itemBody}
+                onPress={() => {
+                  if (item.productLineId) logPriceView(item.productLineId);
+                  router.push({ pathname: '/item/[id]', params: { id: item.id } });
+                }}
+              >
+                <Text style={[styles.itemName, { color: colors.ink }]} numberOfLines={2}>{item.name}</Text>
+                <Text style={{ color: colors.muted }} numberOfLines={2}>
+                  {[size, branch?.name, latest ? formatDate(latest.observedOn, locale) : null, latest?.pricePostDiscountMinor != null ? formatMoney(latest.pricePostDiscountMinor, latest.currency) : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+                <View style={styles.badges}>
+                  <Meta>{t(`cat_${item.categoryId}` as 'cat_other')}</Meta>
+                  {latest ? <Meta tone="green">{t('badgePurchased')}</Meta> : null}
+                  {shrunk ? <Meta tone="chili">{t('shrinkTitle')}</Meta> : null}
+                </View>
+              </Pressable>
+              <Pressable accessibilityLabel={t('delete')} onPress={() => deleteItem(item.id)} hitSlop={8} style={styles.deleteHit}>
+                <Text style={{ color: colors.muted, fontSize: 20 }}>×</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
+}
+
+const styles = StyleSheet.create({
+  rename: { borderWidth: 1, borderRadius: 12, padding: 10, fontSize: 18 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  addRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingLeft: 12 },
+  addInput: { flex: 1, minHeight: 48, fontSize: 16 },
+  addButton: { margin: 6, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  section: { gap: 8 },
+  sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  item: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingRight: 8 },
+  checkHit: { width: 52, height: 64, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  itemBody: { flex: 1, gap: 3, paddingVertical: 12 },
+  itemName: { fontSize: 17, fontWeight: '600', lineHeight: 22 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  deleteHit: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+});
