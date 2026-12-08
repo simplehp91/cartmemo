@@ -21,12 +21,22 @@ export default function ListsScreen() {
       <Text style={[styles.sub, { color: colors.muted }]}>{db.settings.householdName}</Text>
       <Text style={[styles.note, { color: colors.muted }]}>{t('sampleNote')}</Text>
       {receipts.filter((receipt) => receipt.status === 'processing').map((receipt) => (
-        <Pressable key={receipt.id} onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}>
+        <Pressable
+          key={receipt.id}
+          testID="receipt-processing"
+          accessibilityLabel="receipt-processing"
+          onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}
+        >
           <Card><Meta tone="amber">{t('processingBanner')}</Meta></Card>
         </Pressable>
       ))}
       {receipts.filter((receipt) => receipt.status === 'draft_ready').map((receipt) => (
-        <Pressable key={receipt.id} onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}>
+        <Pressable
+          key={receipt.id}
+          testID="receipt-draft"
+          accessibilityLabel="receipt-draft"
+          onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}
+        >
           <Card><Meta tone="green">{t('draftBanner')}</Meta></Card>
         </Pressable>
       ))}
@@ -57,7 +67,12 @@ export default function ListsScreen() {
             : false,
         );
         return (
-          <Pressable key={list.id} onPress={() => router.push({ pathname: '/list/[id]', params: { id: list.id } })}>
+          <Pressable
+            key={list.id}
+            testID={list.id === 'list_week' ? 'open-week-list' : `open-list-${list.id}`}
+            accessibilityLabel={list.id === 'list_week' ? 'open-week-list' : `open-list-${list.id}`}
+            onPress={() => router.push({ pathname: '/list/[id]', params: { id: list.id } })}
+          >
             <Card>
               <Text style={[styles.listName, { color: colors.ink }]}>{list.name}</Text>
               <View style={styles.row}>

@@ -78,6 +78,8 @@ export default function ListDetailScreen() {
       ) : null}
       <View style={[styles.addRow, { backgroundColor: colors.card, borderColor: colors.line }]}>
         <TextInput
+          testID="add-item-input"
+          accessibilityLabel="add-item-input"
           value={draft}
           onChangeText={setDraft}
           onSubmitEditing={() => submit(draft)}
@@ -85,7 +87,12 @@ export default function ListDetailScreen() {
           placeholderTextColor={colors.muted}
           style={[styles.addInput, { color: colors.ink }]}
         />
-        <Pressable onPress={() => submit(draft)} style={[styles.addButton, { backgroundColor: colors.green }]}>
+        <Pressable
+          testID="add-item-button"
+          accessibilityLabel="add-item-button"
+          onPress={() => submit(draft)}
+          style={[styles.addButton, { backgroundColor: colors.green }]}
+        >
           <Text style={{ color: colors.greenInk, fontWeight: '800' }}>{t('add')}</Text>
         </Pressable>
       </View>
@@ -94,7 +101,11 @@ export default function ListDetailScreen() {
           <Text style={{ color: colors.green, fontWeight: '600' }}>{product.name}</Text>
         </Pressable>
       ))}
-      <Button label={t('capture')} onPress={() => router.push({ pathname: '/receipt/capture', params: { listId: list.id } })} />
+      <Button
+        testID="capture-receipt"
+        label={t('capture')}
+        onPress={() => router.push({ pathname: '/receipt/capture', params: { listId: list.id } })}
+      />
       <Section title={t('stillNeed')} items={items.filter((item) => !item.checked)} />
       <Section title={t('bought')} items={items.filter((item) => item.checked)} />
       {items.length === 0 ? <Text style={{ color: colors.muted }}>{t('emptyItems')}</Text> : null}
@@ -120,6 +131,8 @@ export default function ListDetailScreen() {
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: item.checked }}
+                accessibilityLabel={`item-check-${item.name}`}
+                testID={`item-check-${item.name}`}
                 onPress={() => toggleItem(item.id)}
                 hitSlop={6}
                 style={styles.checkHit}
@@ -130,6 +143,8 @@ export default function ListDetailScreen() {
               </Pressable>
               <Pressable
                 style={styles.itemBody}
+                accessibilityLabel={`item-open-${item.name}`}
+                testID={`item-open-${item.name}`}
                 onPress={() => {
                   if (item.productLineId) logPriceView(item.productLineId);
                   router.push({ pathname: '/item/[id]', params: { id: item.id } });

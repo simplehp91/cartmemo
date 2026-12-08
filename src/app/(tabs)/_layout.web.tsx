@@ -18,13 +18,16 @@ export default function WebTabs() {
     <Tabs>
       <TabSlot style={{ flex: 1 }} />
       <TabList style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.line, paddingBottom: insets.bottom + 10 }]}>
-        {tabs.map(([name, href, label]) => (
-          <TabTrigger key={name} name={name} href={href} asChild>
-            <Pressable style={styles.tab}>
-              <Text style={[styles.label, { color: colors.ink }]}>{label}</Text>
-            </Pressable>
-          </TabTrigger>
-        ))}
+        {tabs.map(([name, href, label]) => {
+          const testID = name === 'index' ? 'tab-lists' : `tab-${name}`;
+          return (
+            <TabTrigger key={name} name={name} href={href} asChild>
+              <Pressable style={styles.tab} testID={testID} accessibilityLabel={testID}>
+                <Text style={[styles.label, { color: colors.ink }]}>{label}</Text>
+              </Pressable>
+            </TabTrigger>
+          );
+        })}
       </TabList>
     </Tabs>
   );

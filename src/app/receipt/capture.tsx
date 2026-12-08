@@ -51,8 +51,8 @@ export default function CaptureScreen() {
     <Screen>
       <Header title={t('captureTitle')} back />
       <Text style={{ color: colors.muted, lineHeight: 20 }}>{t('cropHint')}</Text>
-      <Button label={t('takePhoto')} onPress={() => void pick('camera')} />
-      <Button label={t('pickPhoto')} tone="quiet" onPress={() => void pick('library')} />
+      <Button testID="take-photo" label={t('takePhoto')} onPress={() => void pick('camera')} />
+      <Button testID="pick-photo" label={t('pickPhoto')} tone="quiet" onPress={() => void pick('library')} />
       {uri ? <Image source={{ uri }} style={styles.preview} /> : null}
       <Choice
         value={branchId}

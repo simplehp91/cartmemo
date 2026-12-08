@@ -29,6 +29,7 @@ export default function AdminReceiptScreen() {
       />
       <Button label={t('parseDraft')} onPress={() => applyOcrText(receipt.id, text)} />
       <Button
+        testID="sample-ocr"
         label={t('sampleOcr')}
         tone="quiet"
         onPress={() => {
@@ -37,7 +38,7 @@ export default function AdminReceiptScreen() {
         }}
       />
       <Text style={{ color: colors.ink }}>{receipt.lines.length}</Text>
-      <Button label={t('markReady')} onPress={() => markDraftReady(receipt.id)} />
+      <Button testID="mark-ready" label={t('markReady')} onPress={() => markDraftReady(receipt.id)} />
       <Button label={t('markRetake')} tone="danger" onPress={() => markNeedsRetake(receipt.id)} />
     </Screen>
   );

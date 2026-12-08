@@ -49,7 +49,7 @@ Then:
 - Android emulator: press `a`.
 - Browser: press `w`, or `npx expo start --web`.
 
-Screens from a browser pass are in `docs/screenshots/`: the list, price memory at two stores, shelf compare, receipt review, the weekly scorecard, and settings.
+Screens from a browser pass are in `docs/screenshots/`. Android emulator shots (list, two store prices, shrinkflation card, Japanese receipt review, Japanese settings) are in `docs/screenshots/android/`.
 
 The first launch seeds a Japanese household, イオン渋谷店 and 西友三軒茶屋店, a list, milk priced at both stores, and a shrinkflation example on ポテトチップス (100g then 85g, same regular price). It also leaves one receipt processing and one draft ready, so the review and the processor queue are reachable without a camera.
 
@@ -127,6 +127,15 @@ Receipt images stay on the device that captured them and inside the household do
 `resolveBanner` returns show only when `adsEnabled` is true, the remove-ads flag is false, and the placement is `summary`. Lists, compare, capture, review, and settings do not mount it. Google's test banner and rewarded unit ids live in `src/pilot/config.ts` for a later AdMob adapter. There is no interstitial id.
 
 Settings has a remove-ads stub (`gionho.remove_ads`) that sets `adsRemoved` on this phone. It does not contact a store. Wire StoreKit or Play Billing in a dev client when ads are turned on after the pilot.
+
+## Native smoke tests
+
+`.github/workflows/native.yml` runs on `workflow_dispatch` and on every push to `main`.
+
+- **iOS** uses one `macos-15` runner: Expo prebuild, a Debug simulator build with signing turned off, one booted iPhone simulator, then the Maestro flow in `.maestro/core.yaml`. macOS minutes on a private repo cost 10x, so this job is a single simulator and a 35 minute cap.
+- **Android** uses an `ubuntu-latest` emulator and the same Maestro flow.
+
+Screenshots and the Xcode log are uploaded as artifacts for seven days. A Mac is not required to author the app. This VM cannot boot an iOS simulator, so the iOS job is the check. A debug native build loads its JavaScript from Metro. The workflow starts Metro, and the Android job runs `adb reverse tcp:8081 tcp:8081` before Maestro, because the emulator cannot see the host's localhost.
 
 ## Tests
 

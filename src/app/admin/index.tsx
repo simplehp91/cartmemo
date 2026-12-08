@@ -22,7 +22,12 @@ export default function AdminQueueScreen() {
         const minutes = Math.max(0, Math.round(hoursBetween(receipt.submittedAt, new Date().toISOString()) * 60));
         const overdue = hoursBetween(receipt.submittedAt, new Date().toISOString()) > pilotConfig.processorSlaHours;
         return (
-          <Pressable key={receipt.id} onPress={() => router.push({ pathname: '/admin/[id]', params: { id: receipt.id } })}>
+          <Pressable
+            key={receipt.id}
+            testID="receipt-queue-item"
+            accessibilityLabel="receipt-queue-item"
+            onPress={() => router.push({ pathname: '/admin/[id]', params: { id: receipt.id } })}
+          >
             <Card>
               <Text style={[styles.name, { color: colors.ink }]}>{t('waitMinutes', { count: minutes })}</Text>
               {overdue ? <Meta tone="chili">{t('overdue')}</Meta> : <Meta>{t('status_processing')}</Meta>}

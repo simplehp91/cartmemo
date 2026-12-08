@@ -87,7 +87,7 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
     <Card>
       <Text style={[styles.name, { color: colors.ink }]}>{line.normalizedName || line.rawName}</Text>
       <Text style={{ color: colors.muted }}>{line.rawName}</Text>
-      {line.uncertain ? <Meta tone="amber">{t('uncertainHint')}</Meta> : <Meta tone="green">{t('includeLine')}</Meta>}
+      {line.uncertain ? <Meta tone="amber">{t('uncertainHint')}</Meta> : null}
       {!locked && line.uncertain ? (
         <View style={styles.actions}>
           {products.map((product) => (

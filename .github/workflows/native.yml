@@ -1,0 +1,176 @@
+# Native smoke tests. macOS minutes on a private repo are billed at 10x,
+# so the iOS job is one simulator, one Debug build, and no signing.
+name: native
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prebuild iOS
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install pods
+        run: pod install
+        working-directory: ios
+      - name: Boot one simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          devices = json.loads(raw)["devices"]
+          chosen = None
+          for runtime, rows in devices.items():
+              for row in rows:
+                  if row.get("isAvailable") and row.get("name") == "iPhone 16":
+                      chosen = row["udid"]
+          if not chosen:
+              for runtime, rows in devices.items():
+                  for row in rows:
+                      if row.get("isAvailable") and "iPhone" in row.get("name", ""):
+                          chosen = row["udid"]
+                          break
+                  if chosen:
+                      break
+          if not chosen:
+              raise SystemExit("No iPhone simulator is available")
+          open("/tmp/sim-udid", "w").write(chosen)
+          print(chosen)
+          PY
+          UDID=$(cat /tmp/sim-udid)
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Build Debug simulator app
+        run: |
+          set -euo pipefail
+          mkdir -p e2e-artifacts
+          WS=$(find ios -maxdepth 2 -name '*.xcworkspace' | head -1)
+          SCHEME=$(python3 - "$WS" <<'PY'
+          import json, subprocess, sys
+          raw = subprocess.check_output(["xcodebuild", "-workspace", sys.argv[1], "-list", "-json"])
+          print(json.loads(raw)["workspace"]["schemes"][0])
+          PY
+          )
+          echo "workspace=$WS scheme=$SCHEME"
+          xcodebuild \
+            -workspace "$WS" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build | tee e2e-artifacts/xcodebuild.log
+      - name: Install app
+        run: |
+          set -euo pipefail
+          APP=$(find ios/build -type d -name '*.app' | head -1)
+          echo "app=$APP"
+          xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP"
+      - name: Start Metro
+        run: |
+          set -euo pipefail
+          mkdir -p e2e-artifacts
+          npx expo start --port 8081 > e2e-artifacts/metro.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8081/status && exit 0
+            sleep 2
+          done
+          echo "Metro did not start" >&2
+          tail -n 80 e2e-artifacts/metro.log >&2 || true
+          exit 1
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: UI smoke
+        run: maestro test --debug-output e2e-artifacts/maestro .maestro
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-smoke
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            e2e-artifacts/**
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Prebuild Android
+        run: npx expo prebuild --platform android --no-install
+      - name: Install the SDK packages this app compiles against
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then MANAGER="$(command -v sdkmanager)"; fi
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
+          "$MANAGER" --sdk_root="$SDK" "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
+      - name: Assemble debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Start Metro
+        run: |
+          set -euo pipefail
+          mkdir -p e2e-artifacts
+          npx expo start --port 8081 > e2e-artifacts/metro.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8081/status && exit 0
+            sleep 2
+          done
+          echo "Metro did not start" >&2
+          exit 1
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Emulator smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb reverse tcp:8081 tcp:8081
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            maestro test --debug-output e2e-artifacts/maestro .maestro
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke
+          retention-days: 7
+          if-no-files-found: warn
+          path: e2e-artifacts/**

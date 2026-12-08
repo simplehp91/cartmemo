@@ -38,9 +38,9 @@ export default function CompareScreen() {
     <Screen>
       <Header title={t('tabCompare')} />
       <Text style={[styles.intro, { color: colors.muted }]}>{t('compareIntro')}</Text>
-      <PackForm title={t('packA')} value={left} onChange={setLeft} t={t} />
-      <PackForm title={t('packB')} value={right} onChange={setRight} t={t} />
-      <Button label={t('compareAction')} onPress={run} />
+      <PackForm title={t('packA')} idPrefix="pack-a" value={left} onChange={setLeft} t={t} />
+      <PackForm title={t('packB')} idPrefix="pack-b" value={right} onChange={setRight} t={t} />
+      <Button testID="compare-button" label={t('compareAction')} onPress={run} />
       {result ? <CompareResult result={result} currency={db.settings.currency} t={t} /> : null}
       {result?.ok ? (
         <>
@@ -74,11 +74,13 @@ export default function CompareScreen() {
 
 function PackForm({
   title,
+  idPrefix,
   value,
   onChange,
   t,
 }: {
   title: string;
+  idPrefix: string;
   value: Side;
   onChange: (side: Side) => void;
   t: (key: 'priceLabel' | 'sizeLabel' | 'packCountLabel' | 'unitG' | 'unitMl' | 'unitPc' | 'taxIncluded' | 'taxExcluded' | 'taxUnknown' | 'rate8' | 'rate10' | 'rateNone', vars?: Record<string, string | number>) => string;
@@ -87,8 +89,8 @@ function PackForm({
   return (
     <Card>
       <Text style={[styles.pack, { color: colors.ink }]}>{title}</Text>
-      <Field label={t('priceLabel')} value={value.price} onChangeText={(price) => onChange({ ...value, price })} keyboard="decimal-pad" />
-      <Field label={t('sizeLabel')} value={value.size} onChangeText={(size) => onChange({ ...value, size })} keyboard="decimal-pad" />
+      <Field testID={`${idPrefix}-price`} label={t('priceLabel')} value={value.price} onChangeText={(price) => onChange({ ...value, price })} keyboard="decimal-pad" />
+      <Field testID={`${idPrefix}-size`} label={t('sizeLabel')} value={value.size} onChangeText={(size) => onChange({ ...value, size })} keyboard="decimal-pad" />
       <Field label={t('packCountLabel')} value={value.packs} onChangeText={(packs) => onChange({ ...value, packs })} keyboard="number-pad" />
       <Choice
         value={value.unit}

@@ -46,7 +46,14 @@ export function Header({ title, back = false, right }: { title: string; back?: b
   return (
     <View style={styles.header}>
       {back ? (
-        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={10} style={styles.back}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="back"
+          testID="back"
+          onPress={() => router.back()}
+          hitSlop={10}
+          style={styles.back}
+        >
           <Text style={[styles.backLabel, { color: colors.green }]}>←</Text>
         </Pressable>
       ) : (
@@ -65,11 +72,14 @@ export function Button({
   onPress,
   tone = 'primary',
   disabled = false,
+  testID,
 }: {
   label: string;
   onPress: () => void;
   tone?: 'primary' | 'quiet' | 'danger';
   disabled?: boolean;
+  /** Stable id for UI tests. Also set as the accessibility label so Android Maestro can see it. */
+  testID?: string;
 }) {
   const colors = useColors();
   const background = tone === 'primary' ? colors.green : tone === 'danger' ? colors.chiliSoft : colors.card;
@@ -77,6 +87,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={testID}
+      testID={testID}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -95,18 +107,22 @@ export function Field({
   onChangeText,
   placeholder,
   keyboard = 'default',
+  testID,
 }: {
   label?: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
   keyboard?: TextInputProps['keyboardType'];
+  testID?: string;
 }) {
   const colors = useColors();
   return (
     <View style={styles.field}>
       {label ? <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text> : null}
       <TextInput
+        testID={testID}
+        accessibilityLabel={testID}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -123,7 +139,7 @@ export function Choice({
   value,
   onChange,
 }: {
-  options: { id: string; label: string }[];
+  options: { id: string; label: string; testID?: string }[];
   value: string;
   onChange: (id: string) => void;
 }) {
@@ -135,6 +151,8 @@ export function Choice({
         return (
           <Pressable
             key={option.id}
+            testID={option.testID}
+            accessibilityLabel={option.testID}
             onPress={() => onChange(option.id)}
             style={[
               styles.choice,
@@ -171,7 +189,7 @@ export function Snackbar({ text, action, onAction }: { text: string; action: str
   return (
     <View style={[styles.snack, { backgroundColor: colors.ink }]}>
       <Text style={[styles.snackText, { color: colors.bg }]}>{text}</Text>
-      <Pressable onPress={onAction} hitSlop={8}>
+      <Pressable testID="undo-action" accessibilityLabel="undo-action" onPress={onAction} hitSlop={8}>
         <Text style={[styles.snackAction, { color: colors.green }]}>{action}</Text>
       </Pressable>
     </View>

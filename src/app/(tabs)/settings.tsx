@@ -100,7 +100,7 @@ export default function SettingsScreen() {
         <ViewRow label={t('offline')} value={db.settings.offline} onChange={household.setOffline} />
         <Button label={t('syncNow')} tone="quiet" onPress={() => void household.flush()} />
       </Card>
-      <Button label={t('pilotDesk')} tone="quiet" onPress={() => router.push('/admin')} />
+      <Button testID="pilot-desk" label={t('pilotDesk')} tone="quiet" onPress={() => router.push('/admin')} />
       <Card>
         <Text style={{ color: colors.ink }}>{t('adsOff')}</Text>
         <Text style={{ color: colors.muted }}>{pilotConfig.adsEnabled ? t('adsBody') : t('adsOff')}</Text>
