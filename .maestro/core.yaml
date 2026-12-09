@@ -204,6 +204,12 @@ appId: com.gionho.app
 - tapOn:
     id: "pack-b-price"
 - inputText: "300"
+# the number pad covers pack B's size field on Android
+- scroll
+- scrollUntilVisible:
+    element:
+      id: "pack-b-size"
+    direction: DOWN
 - tapOn:
     id: "pack-b-size"
 - inputText: "100"
