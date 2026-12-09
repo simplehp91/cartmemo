@@ -14,7 +14,6 @@ appId: com.gionho.app
 - tapOn:
     id: "add-item-input"
 - inputText: "Banana"
-- hideKeyboard
 - tapOn:
     id: "add-item-button"
 - scrollUntilVisible:
@@ -95,7 +94,6 @@ appId: com.gionho.app
 - tapOn:
     id: "pack-b-size"
 - inputText: "100"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: "compare-button"
