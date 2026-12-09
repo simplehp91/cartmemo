@@ -12,6 +12,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   ios:
     runs-on: macos-15
     timeout-minutes: 35
@@ -61,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p e2e-artifacts
-          WS=$(find ios -maxdepth 2 -name '*.xcworkspace' | head -1)
+          WS=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -1)
           SCHEME=$(python3 - "$WS" <<'PY'
           import json, subprocess, sys
           raw = subprocess.check_output(["xcodebuild", "-workspace", sys.argv[1], "-list", "-json"])
@@ -128,15 +141,13 @@ jobs:
       - run: npm ci
       - name: Prebuild Android
         run: npx expo prebuild --platform android --no-install
-      - name: Install the SDK packages this app compiles against
+      - name: Accept Android SDK licenses
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$MANAGER" ]; then MANAGER="$(command -v sdkmanager)"; fi
-          yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
-          "$MANAGER" --sdk_root="$SDK" "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006"
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
+          "$MANAGER" --sdk_root="$SDK" --list 2>/dev/null | grep -E "platforms;android-3[5-9]|build-tools;3[5-9]" || true
       - name: Assemble debug APK
         working-directory: android
         run: ./gradlew :app:assembleDebug --no-daemon
