@@ -4,6 +4,9 @@ set -euo pipefail
 OUT="e2e-artifacts/maestro"
 mkdir -p "$OUT"
 adb reverse tcp:8081 tcp:8081
+# A slow emulator can show "Pixel Launcher isn't responding" over the app and hide it from Maestro.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
 adb install -r /tmp/apk/app-debug.apk
 adb shell wm size || true
 adb shell wm density || true

@@ -2,18 +2,12 @@
 # so it can check seeded prices, and it creates its own data through the UI for the rest.
 #
 # It is language independent: structure is asserted by test ids; the few text checks use values that
-# the CI passes per language with -e (see scripts/ci/maestro-env.sh). Defaults below are English.
+# the CI passes per language with -e (see scripts/ci/maestro-env.sh, which always sets all of them; do not
+# add defaults in an env: block here, they would override the -e values).
 #   LANG_TAP        language chip to tap at the start ("" = keep the device language)
 #   DEVICE_EXPECT   text that must already be visible when the device language was set to ja/vi ("" = skip)
 #   STORE_AEON / STORE_SEIYU / DATE_OLD / DATE_NEW   localized demo store names and dates
 appId: com.gionho.app
-env:
-  LANG_TAP: ""
-  DEVICE_EXPECT: ""
-  STORE_AEON: "AEON Shibuya"
-  STORE_SEIYU: "Seiyu Sangenjaya"
-  DATE_OLD: "Dec 1, 2026"
-  DATE_NEW: "Dec 6, 2026"
 ---
 - launchApp:
     clearState: true
@@ -201,6 +195,11 @@ env:
 - tapOn:
     id: "mark-ready"
     retryTapIfNoChange: true
+# small screens: the header (and its back arrow) scrolled off the top
+- scrollUntilVisible:
+    element:
+      id: "back"
+    direction: UP
 - tapOn:
     id: "back"
     retryTapIfNoChange: true
@@ -238,6 +237,10 @@ env:
       - tapOn:
           id: "mark-ready"
           retryTapIfNoChange: true
+      - scrollUntilVisible:
+          element:
+            id: "back"
+          direction: UP
       - tapOn:
           id: "back"
           retryTapIfNoChange: true
