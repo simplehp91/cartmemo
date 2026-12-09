@@ -20,14 +20,6 @@ export default function AdminReceiptScreen() {
       <Header title={t('adminTitle')} back />
       {receipt.imageUri ? <Image source={{ uri: receipt.imageUri }} resizeMode="contain" accessibilityLabel={t('receiptPhoto')} style={[styles.image, { height: Math.round(window.height * 0.6), backgroundColor: colors.line }]} /> : null}
       <Text style={{ color: colors.muted, lineHeight: 20 }}>{t('adminIntro')}</Text>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        multiline
-        placeholder={t('pasteOcr')}
-        placeholderTextColor={colors.muted}
-        style={[styles.input, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card }]}
-      />
       <Button label={t('parseDraft')} onPress={() => applyOcrText(receipt.id, text)} />
       <Button
         testID="sample-ocr"
@@ -41,6 +33,14 @@ export default function AdminReceiptScreen() {
       <Text style={{ color: colors.ink }}>{receipt.lines.length}</Text>
       <Button testID="mark-ready" label={t('markReady')} onPress={() => markDraftReady(receipt.id)} />
       <Button label={t('markRetake')} tone="danger" onPress={() => markNeedsRetake(receipt.id)} />
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        multiline
+        placeholder={t('pasteOcr')}
+        placeholderTextColor={colors.muted}
+        style={[styles.input, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card }]}
+      />
     </Screen>
   );
 }
