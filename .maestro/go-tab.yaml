@@ -1,0 +1,18 @@
+# Sub-flow: open a tab. iPhone / Android expose the tab ids; the iPad top tab bar only exposes its labels,
+# so fall back to the label in any of the three languages (full-match regex, so "新しいリスト" does not match).
+appId: com.gionho.app
+---
+- runFlow:
+    when:
+      visible:
+        id: ${TAB_ID}
+    commands:
+      - tapOn:
+          id: ${TAB_ID}
+          retryTapIfNoChange: true
+- runFlow:
+    when:
+      notVisible:
+        id: ${TAB_ID}
+    commands:
+      - tapOn: ${TAB_TEXT}

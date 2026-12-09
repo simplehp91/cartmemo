@@ -26,16 +26,20 @@ appId: com.gionho.app
     when:
       true: ${LANG_TAP != ''}
     commands:
-      - tapOn:
-          id: "tab-settings"
-          retryTapIfNoChange: true
+      - runFlow:
+          file: go-tab.yaml
+          env:
+            TAB_ID: "tab-settings"
+            TAB_TEXT: "設定|Settings|Cài đặt"
       - scrollUntilVisible:
           element: "${LANG_TAP}"
           direction: UP
       - tapOn: "${LANG_TAP}"
-      - tapOn:
-          id: "tab-lists"
-          retryTapIfNoChange: true
+      - runFlow:
+          file: go-tab.yaml
+          env:
+            TAB_ID: "tab-lists"
+            TAB_TEXT: "リスト|Lists|Danh sách"
       - extendedWaitUntil:
           visible:
             id: "open-week-list"
@@ -151,9 +155,11 @@ appId: com.gionho.app
 
 # --- Pilot desk: turn the waiting receipt into a draft with the sample text.
 - waitForAnimationToEnd
-- tapOn:
-    id: "tab-settings"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-settings"
+      TAB_TEXT: "設定|Settings|Cài đặt"
 - scrollUntilVisible:
     element:
       id: "pilot-desk"
@@ -213,18 +219,22 @@ appId: com.gionho.app
       - tapOn:
           id: "back"
           retryTapIfNoChange: true
-- tapOn:
-    id: "tab-lists"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-lists"
+      TAB_TEXT: "リスト|Lists|Danh sách"
 # mark-ready worked only if the processing banner is gone and the sample receipt is now a draft
 - runFlow:
     when:
       visible:
         id: "receipt-processing-receipt_processing"
     commands:
-      - tapOn:
-          id: "tab-settings"
-          retryTapIfNoChange: true
+      - runFlow:
+          file: go-tab.yaml
+          env:
+            TAB_ID: "tab-settings"
+            TAB_TEXT: "設定|Settings|Cài đặt"
       - scrollUntilVisible:
           element:
             id: "pilot-desk"
@@ -259,9 +269,11 @@ appId: com.gionho.app
             - tapOn:
                 id: "back"
                 retryTapIfNoChange: true
-      - tapOn:
-          id: "tab-lists"
-          retryTapIfNoChange: true
+      - runFlow:
+          file: go-tab.yaml
+          env:
+            TAB_ID: "tab-lists"
+            TAB_TEXT: "リスト|Lists|Danh sách"
 - assertNotVisible:
     id: "receipt-processing-receipt_processing"
 - assertVisible:
@@ -347,9 +359,11 @@ appId: com.gionho.app
     retryTapIfNoChange: true
 
 # --- Shelf compare.
-- tapOn:
-    id: "tab-compare"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-compare"
+      TAB_TEXT: "比較|Compare|So sánh"
 - scrollUntilVisible:
     element:
       id: "pack-a-price"
@@ -396,45 +410,57 @@ appId: com.gionho.app
 - takeScreenshot: 10-compare
 
 # --- Language switch round trip: every screen follows, including the sample data.
-- tapOn:
-    id: "tab-settings"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-settings"
+      TAB_TEXT: "設定|Settings|Cài đặt"
 - scrollUntilVisible:
     element: "日本語"
     direction: UP
 - tapOn: "日本語"
 - assertVisible: ".*設定.*"
 - takeScreenshot: 11-lang-ja
-- tapOn:
-    id: "tab-lists"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-lists"
+      TAB_TEXT: "リスト|Lists|Danh sách"
 - assertVisible: ".*今週の買い物.*"
 - takeScreenshot: 12-lists-ja
-- tapOn:
-    id: "tab-settings"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-settings"
+      TAB_TEXT: "設定|Settings|Cài đặt"
 - scrollUntilVisible:
     element: "Tiếng Việt"
     direction: UP
 - tapOn: "Tiếng Việt"
 - assertVisible: ".*Cài đặt.*"
 - takeScreenshot: 13-lang-vi
-- tapOn:
-    id: "tab-lists"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-lists"
+      TAB_TEXT: "リスト|Lists|Danh sách"
 - assertVisible: ".*Mua sắm tuần này.*"
 - takeScreenshot: 14-lists-vi
-- tapOn:
-    id: "tab-settings"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-settings"
+      TAB_TEXT: "設定|Settings|Cài đặt"
 - scrollUntilVisible:
     element: "English"
     direction: UP
 - tapOn: "English"
 - assertVisible: ".*Settings.*"
 - takeScreenshot: 15-lang-en
-- tapOn:
-    id: "tab-lists"
-    retryTapIfNoChange: true
+- runFlow:
+    file: go-tab.yaml
+    env:
+      TAB_ID: "tab-lists"
+      TAB_TEXT: "リスト|Lists|Danh sách"
 - assertVisible: ".*This week's shopping.*"
 - takeScreenshot: 16-lists-en
