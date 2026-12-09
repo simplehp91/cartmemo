@@ -204,9 +204,15 @@ appId: com.gionho.app
     id: "back"
     retryTapIfNoChange: true
 - waitForAnimationToEnd
-- tapOn:
-    id: "back"
-    retryTapIfNoChange: true
+# the first back can already have gone two screens (a retried tap); only go back again if the queue is still open
+- runFlow:
+    when:
+      visible:
+        id: "back"
+    commands:
+      - tapOn:
+          id: "back"
+          retryTapIfNoChange: true
 - tapOn:
     id: "tab-lists"
     retryTapIfNoChange: true
@@ -244,9 +250,15 @@ appId: com.gionho.app
       - tapOn:
           id: "back"
           retryTapIfNoChange: true
-      - tapOn:
-          id: "back"
-          retryTapIfNoChange: true
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible:
+              id: "back"
+          commands:
+            - tapOn:
+                id: "back"
+                retryTapIfNoChange: true
       - tapOn:
           id: "tab-lists"
           retryTapIfNoChange: true
