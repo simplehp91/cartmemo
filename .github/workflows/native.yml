@@ -91,7 +91,12 @@ jobs:
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            build | tee e2e-artifacts/xcodebuild.log
+            build > e2e-artifacts/xcodebuild.log 2>&1 && RC=0 || RC=$?
+          echo "xcodebuild exit code: $RC"
+          tail -n 40 e2e-artifacts/xcodebuild.log | cut -c1-300
+          grep -n -E "error:|BUILD (SUCCEEDED|FAILED)" e2e-artifacts/xcodebuild.log | cut -c1-300 | head -30 || true
+          ls ios/build/Build/Products/Debug-iphonesimulator | head -20
+          test "$RC" -eq 0
       - name: Install app
         run: |
           set -euo pipefail
@@ -150,7 +155,7 @@ jobs:
           "$MANAGER" --sdk_root="$SDK" --list 2>/dev/null | grep -E "platforms;android-3[5-9]|build-tools;3[5-9]" || true
       - name: Assemble debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
       - name: Start Metro
         run: |
           set -euo pipefail
