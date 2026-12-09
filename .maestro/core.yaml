@@ -84,6 +84,9 @@ appId: com.gionho.app
 - takeScreenshot: 05-capture
 - tapOn:
     id: "back"
+# leave the list screen, back to the tabs
+- tapOn:
+    id: "back"
 
 # --- Pilot desk: turn the waiting receipt into a draft with the sample text.
 - tapOn:
