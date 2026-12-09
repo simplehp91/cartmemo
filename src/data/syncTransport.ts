@@ -62,6 +62,7 @@ function rewind(seq: string): string {
 export class SupabaseSyncTransport implements SyncTransport {
   readonly id = 'supabase' as const;
   private session: Session | null;
+  private delivered = new Set<string>();
 
   constructor(
     private readonly url: string,
@@ -101,7 +102,15 @@ export class SupabaseSyncTransport implements SyncTransport {
       if (rows.length > 0) last = String(rows[rows.length - 1].seq);
       if (rows.length < PAGE) break;
     }
-    return { ops, cursor: ops.length > 0 && BigInt(last) > BigInt(high) ? last : cursor };
+    // Only hand back ops this transport has not delivered before. Without this an idle poll re-returns the whole
+    // overlap window every time, and the app would rewrite its database every 2 s. A late-committing lower seq has a
+    // new opId, so it is still delivered. After a restart the set is empty and the window is delivered once more,
+    // which is harmless because applying an op twice does not change the result.
+    const fresh = ops.filter((op) => !this.delivered.has(op.opId));
+    for (const op of ops) this.delivered.add(op.opId);
+    if (this.delivered.size > 5000) this.delivered = new Set([...this.delivered].slice(-2500));
+    const advanced = ops.length > 0 && BigInt(last) > BigInt(high);
+    return { ops: fresh, cursor: advanced ? last : cursor };
   }
 
   async ensureHousehold(householdId: string, name: string): Promise<void> {

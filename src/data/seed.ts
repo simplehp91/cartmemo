@@ -1,4 +1,5 @@
 import { createId } from '@/domain/ids';
+import { jstCalendarDate } from '@/domain/dates';
 import { applyMatches } from '@/domain/match';
 import { parseJapaneseReceipt } from '@/domain/receiptParse';
 import { blankReceiptLine } from '@/domain/review';
@@ -36,7 +37,8 @@ export function createEmptyDatabase(input: {
       currency: 'JPY',
       offline: false,
       adsRemoved: false,
-      pilotStartJst: pilotConfig.pilotStartJst,
+      // Per household: the pilot window starts on the JST day this household was created (first launch).
+      pilotStartJst: jstCalendarDate(now),
       createdAt: now,
       updatedAt: now,
     },

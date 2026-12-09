@@ -222,6 +222,8 @@ export interface Database {
   lastSyncError: string | null;
   /** The household this device has fully uploaded to the server; when it differs, everything is re-enqueued. */
   remoteHouseholdId?: string | null;
+  /** Local-only device: the outbox was compacted away; rebuild it from the database before the first upload. */
+  outboxCompacted?: boolean;
 }
 
 export const METRIC = {

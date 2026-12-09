@@ -77,6 +77,11 @@ interface ReceiptLike extends Versioned {
 function applyOne<T extends Versioned>(current: T | null, op: SyncOp): T | null {
   const payload = op.payload as unknown as T;
   if (op.kind === 'delete') {
+    // An old delete that is echoed again (overlap re-pull) must not undo a later restore/undo: if the record is
+    // alive and was written after the delete, the delete is stale.
+    // Only an explicit later restore protects the record; a later tick/rename from another device does not.
+    const restoredAt = current?.fieldTimes?.['restored'];
+    if (current && !current.deletedAt && restoredAt && restoredAt > op.updatedAt) return current;
     const base = current ?? payload;
     return {
       ...base,
@@ -85,9 +90,15 @@ function applyOne<T extends Versioned>(current: T | null, op: SyncOp): T | null 
       updatedAt: current && current.updatedAt > op.updatedAt ? current.updatedAt : op.updatedAt,
     };
   }
+  if (op.kind === 'restore' && current && !current.deletedAt) {
+    // Re-delivered restore for a record that is already alive: nothing to change (keeps field times intact).
+    return current;
+  }
   if (current?.deletedAt) {
     if (op.kind === 'restore' && op.updatedAt > current.deletedAt) {
-      return { ...payload, id: op.entityId, deletedAt: null, updatedAt: op.updatedAt };
+      const restored = { ...payload, id: op.entityId, deletedAt: null, updatedAt: op.updatedAt } as T;
+      restored.fieldTimes = { ...(current.fieldTimes ?? {}), ...(payload.fieldTimes ?? {}), restored: op.updatedAt };
+      return restored;
     }
     return current;
   }

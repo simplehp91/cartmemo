@@ -1,6 +1,6 @@
 import { guessCategory } from '@/domain/category';
 import { findActiveReceiptByHash } from '@/domain/capture';
-import { hoursBetween } from '@/domain/dates';
+import { hoursBetween, jstCalendarDate } from '@/domain/dates';
 import { createId } from '@/domain/ids';
 import { PILOT_CURRENCY } from '@/domain/money';
 import { applyMatches } from '@/domain/match';
@@ -55,6 +55,22 @@ function pushOp(db: Database, entity: SyncEntity, entityId: string, kind: SyncKi
     kind,
     payload: payload as Record<string, unknown>,
   });
+  compactLocalOutbox(db);
+}
+
+/** Ops kept on a device that has never connected to a server. Rebuilt from the database on first connect. */
+const LOCAL_OUTBOX_LIMIT = 100;
+
+/**
+ * On a device with no server (remoteHouseholdId unset) the outbox is never acknowledged, so it would grow without
+ * bound and be rewritten to storage on every commit. Once it passes the limit, drop it and remember to rebuild it
+ * from the current database (reenqueueAll) before the first upload. Devices that sync keep their outbox untouched.
+ */
+function compactLocalOutbox(db: Database): void {
+  if (db.remoteHouseholdId) return;
+  if (db.outbox.length <= LOCAL_OUTBOX_LIMIT) return;
+  db.outbox = [];
+  db.outboxCompacted = true;
 }
 
 /**
@@ -602,10 +618,16 @@ function dedupeProductLines(db: Database): void {
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const sorted = [...group].sort((x, y) => x.updatedAt.localeCompare(y.updatedAt) || x.id.localeCompare(y.id));
-    const keep = sorted[0];
-    for (const loser of sorted.slice(1)) {
-      remap.set(loser.id, keep.id);
-      loser.deletedAt = loser.updatedAt;
+    // Two products that share a name but carry different JANs are different products: never collapse those.
+    const survivors: ProductLine[] = [];
+    for (const candidate of sorted) {
+      const target = survivors.find((sv) => !(sv.jan && candidate.jan && sv.jan !== candidate.jan));
+      if (!target) {
+        survivors.push(candidate);
+        continue;
+      }
+      remap.set(candidate.id, target.id);
+      candidate.deletedAt = candidate.updatedAt;
     }
   }
   if (remap.size === 0) return;
@@ -735,6 +757,7 @@ export function markRemoteReady(db: Database): Database {
   const next = clone(db);
   next.remoteHouseholdId = next.settings.householdId;
   next.outbox = reenqueueAll(next, true);
+  next.outboxCompacted = false;
   return next;
 }
 
@@ -745,6 +768,8 @@ export function markRemoteReady(db: Database): Database {
 export function applyInvite(db: Database, invite: HouseholdInvite, now = nowIso()): Database {
   const next = clone(db);
   next.settings = { ...next.settings, householdId: invite.householdId, householdName: invite.householdName, updatedAt: now };
+  // The joiner's pilot window starts on the JST day it joined.
+  next.settings.pilotStartJst = jstCalendarDate(now);
   next.syncCursor = null;
   next.lastSyncError = null;
   next.remoteHouseholdId = invite.householdId; // the server added us when the token was redeemed
@@ -832,6 +857,7 @@ function restore<K extends 'lists' | 'items'>(db: Database, key: K, entity: Sync
   if (!row) return db;
   row.deletedAt = null;
   row.updatedAt = now;
+  row.fieldTimes = { ...(row.fieldTimes ?? {}), restored: now };
   pushOp(next, entity, id, 'restore', row, now);
   return next;
 }

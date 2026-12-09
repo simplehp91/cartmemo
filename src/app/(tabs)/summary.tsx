@@ -4,6 +4,7 @@ import { resolveBanner } from '@/ads/placement';
 import { shareTextFile } from '@/data/shareText';
 import { jstWeekKey } from '@/domain/dates';
 import { evaluatePilot, metricsByHouseholdWeek, metricsCsv } from '@/domain/metrics';
+import { buildPilotExport } from '@/domain/pilotExport';
 import { pilotConfig } from '@/pilot/config';
 import { useHousehold } from '@/state/store';
 import { Button, Card, Header, Screen } from '@/ui/kit';
@@ -50,6 +51,20 @@ export default function SummaryScreen() {
           const csv = metricsCsv(rows, score);
           setPreview(csv);
           void shareTextFile(`gionho-${week}.csv`, csv, 'text/csv');
+        }}
+      />
+      <Button
+        tone="quiet"
+        testID="export-pilot-json"
+        label={t('exportPilotJson')}
+        onPress={() => {
+          const file = buildPilotExport({
+            householdId: db.settings.householdId,
+            deviceId: db.settings.pseudonymousId,
+            pilotStartJst: db.settings.pilotStartJst,
+            events: db.events,
+          });
+          void shareTextFile(`gionho-pilot-${db.settings.householdId.slice(0, 8)}.json`, JSON.stringify(file, null, 2), 'application/json');
         }}
       />
       {preview ? <Text selectable style={[styles.csv, { color: colors.ink }]}>{preview}</Text> : null}

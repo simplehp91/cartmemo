@@ -24,6 +24,7 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Header title={t('settingsTitle')} />
+      <Text testID="local-only-warning" style={{ color: colors.muted, lineHeight: 20 }}>{t('localOnlyWarning')}</Text>
       <Text style={[styles.note, { color: colors.muted }]}>{t('differentTitle')}</Text>
       <Text style={[styles.body, { color: colors.ink }]}>{t('differentBody')}</Text>
       <Choice

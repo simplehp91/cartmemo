@@ -2,7 +2,7 @@
 
 A shared family grocery list that remembers what you paid, at which store, and whether the pack got smaller. The first pilot is 20 households in Japan, shopping two supermarket chains, with at most 10 repeat items per household.
 
-GiỏNhớ is the Vietnamese name. The app speaks Japanese, Vietnamese, and English. Pilot prices are yen. VND and USD stay available in settings.
+GiỏNhớ is the Vietnamese name. The app speaks Japanese, Vietnamese, and English. Pilot prices are yen only; there is no currency switch.
 
 ## What it refuses to copy
 
@@ -51,7 +51,7 @@ Then:
 
 Screens from a browser pass are in `docs/screenshots/`. Android emulator shots (list, two store prices, shrinkflation card, Japanese receipt review, Japanese settings) are in `docs/screenshots/android/`.
 
-The first launch seeds a Japanese household, イオン渋谷店 and 西友三軒茶屋店, a list, milk priced at both stores, and a shrinkflation example on ポテトチップス (100g then 85g, same regular price). It also leaves one receipt processing and one draft ready, so the review and the processor queue are reachable without a camera.
+A real first launch starts with an empty household: no sample prices, receipts or lists. Demo data (a Japanese household with イオン渋谷店 and 西友三軒茶屋店, milk priced at both stores, a shrinkflation example, one processing receipt and one draft) exists only when the build sets `EXPO_PUBLIC_DEMO_SEED=1`, which CI does for the Maestro run.
 
 Language follows the phone: `ja`, `vi`, or `en`. Anything else starts in English. Currency starts at JPY. Change both in Settings.
 
@@ -87,7 +87,7 @@ Nothing in the parser guesses grams or millilitres from the product name, or a t
 
 Each household counts once. The denominator stays 20. Day 1 is `pilotStartJst` in Settings data, default `2026-12-07`, which is a JST calendar date. Edit it in the document or in `src/pilot/config.ts` before a real cohort.
 
-**Sharing.** Settings exports an invite string (`gionho-invite:…`). The other phone pastes it and merges. Same op id is applied once. Two offline adds with different ids both survive. A deleted row stays deleted unless a newer explicit restore (undo) arrives.
+**Sharing.** Settings creates an invite link (`gionho://join/<token>?h=…&n=…`) through the server; the other phone opens the link (or pastes it in Settings) and joins. The link carries no receipts or events. Same op id is applied once. Two offline adds with different ids both survive. A deleted row stays deleted unless a newer explicit restore (undo) arrives.
 
 ## Architecture
 
@@ -106,7 +106,7 @@ The household is one JSON document. On a phone it is stored through `expo-sqlite
 
 Sync is a log of `upsert | delete | restore` operations. `LocalSyncTransport` acknowledges the outbox and has nothing to pull. `SupabaseSyncTransport` turns on when both variables in `.env.example` are set. The client polls every 2 seconds, which is the online budget of "the other phone sees it within 3 seconds" once a server is actually there. This repo does not have Supabase credentials, so that path is implemented and unconfigured. `docs/supabase.sql` creates `sync_ops` with row level security denied until you replace the placeholder policy with household membership. Do not ship the anon key in a public build before that.
 
-Two phones without a server share a household by exporting and pasting the invite. That is the local stand-in for the pilot, and the merge tests cover the data rule the server would use.
+Joining a household needs the server (Supabase) to redeem the invite token; without it the app stays local to one phone.
 
 ### OCR
 
@@ -144,7 +144,7 @@ npm test
 npm run typecheck
 ```
 
-Vitest covers money (JPY, VND, USD), unit compare, the four shrinkflation cases, Japanese receipt parsing, JAN then alias then fuzzy-only suggestions, duplicate receipt images, uncertain lines excluded from comparison, JST weeks, the pilot scorecard, sync merge, and the ad placement rule.
+Vitest covers money (JPY), unit compare, the four shrinkflation cases, Japanese receipt parsing, JAN then alias then fuzzy-only suggestions, duplicate receipt images, uncertain lines excluded from comparison, JST weeks, the pilot scorecard, sync merge, and the ad placement rule.
 
 ## What is next
 
