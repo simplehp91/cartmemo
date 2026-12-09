@@ -188,7 +188,8 @@ function discountAmount(line: string): number | null {
 function stripTaxMarks(line: string): { basis: TaxBasis | null; rate: number | null; rest: string } {
   let basis: TaxBasis | null = null;
   if (/税込|内税/.test(line)) basis = 'included';
-  else if (/税抜|外税/.test(line)) basis = 'excluded';
+  else if (/税抜|外税|(?<=\d)\s*外(?![ぁ-んァ-ヶ一-龠])/.test(line)) basis = 'excluded';
+  else if (/(?<=\d)\s*内(?![ぁ-んァ-ヶ一-龠])/.test(line)) basis = 'included';
   let rate: number | null = null;
   if (/(?<!\d)8\s*%/.test(line)) rate = 0.08;
   else if (/(?<!\d)10\s*%/.test(line)) rate = 0.1;
