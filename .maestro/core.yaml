@@ -65,6 +65,13 @@ appId: com.gionho.app
     direction: UP
 - tapOn:
     id: "item-open-牛乳"
+# a tap can be swallowed on iOS; retry once if the price screen did not open
+- runFlow:
+    when:
+      notVisible: ".*Last price by store.*"
+    commands:
+      - tapOn:
+          id: "item-open-牛乳"
 - assertVisible: ".*¥218.*"
 - assertVisible: ".*¥248.*"
 - assertVisible: ".*西友三軒茶屋店.*"
@@ -172,6 +179,13 @@ appId: com.gionho.app
     direction: UP
 - tapOn:
     id: "item-open-牛乳"
+# a tap can be swallowed on iOS; retry once if the price screen did not open
+- runFlow:
+    when:
+      notVisible: ".*Last price by store.*"
+    commands:
+      - tapOn:
+          id: "item-open-牛乳"
 # The aeon price now carries the receipt date, the seiyu price is untouched.
 - assertVisible: ".*2026-12-06.*"
 - assertVisible: ".*¥218.*"
