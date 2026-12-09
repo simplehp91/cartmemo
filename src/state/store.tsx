@@ -136,7 +136,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   const showUndo = useCallback((text: string, run: () => void) => {
     if (undoTimer.current) clearTimeout(undoTimer.current);
     setUndo({ text, run });
-    undoTimer.current = setTimeout(() => setUndo(null), 5000);
+    undoTimer.current = setTimeout(() => setUndo(null), Number(process.env.EXPO_PUBLIC_UNDO_MS) || 5000);
   }, []);
 
   const flush = useCallback(async () => {
