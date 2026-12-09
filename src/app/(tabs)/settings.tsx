@@ -9,6 +9,15 @@ import { useHousehold } from '@/state/store';
 import { Button, Card, Choice, Field, Header, Screen } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 
+/** Map a raw sync failure to a localized, human sentence. The raw text stays visible below it as a detail. */
+function syncErrorKey(raw: string): 'syncErrNetwork' | 'syncErrAuth' | 'syncErrNoServer' | 'syncErrOther' {
+  const text = raw.toLowerCase();
+  if (text.includes('no_server')) return 'syncErrNoServer';
+  if (text.includes('network') || text.includes('timeout') || text.includes('failed to fetch')) return 'syncErrNetwork';
+  if (text.includes('auth') || text.includes('401') || text.includes('403') || text.includes('jwt')) return 'syncErrAuth';
+  return 'syncErrOther';
+}
+
 export default function SettingsScreen() {
   const household = useHousehold();
   const { db, t, ready } = household;
@@ -37,8 +46,8 @@ export default function SettingsScreen() {
         ]}
       />
       <Text style={{ color: colors.muted }}>{t('currencyNote')}</Text>
-      <Field label={t('householdName')} value={db.settings.householdName} onChangeText={household.setHouseholdName} />
-      <Field label={t('memberName')} value={db.settings.memberName} onChangeText={household.setMemberName} />
+      <Field label={t('householdName')} value={db.settings.householdName} placeholder={t('defaultHouseholdName')} onChangeText={household.setHouseholdName} />
+      <Field label={t('memberName')} value={db.settings.memberName} placeholder={t('defaultMemberName')} onChangeText={household.setMemberName} />
       <Card>
         <Text style={[styles.note, { color: colors.ink }]}>{t('branchesTitle')}</Text>
         {db.branches.filter((row) => row.deletedAt == null).map((row) => {
@@ -68,7 +77,7 @@ export default function SettingsScreen() {
                 return;
               }
               setInvite(text);
-              void shareTextFile('gionho-invite.txt', text, 'text/plain');
+              void shareTextFile('gionho-invite.txt', t('inviteShareText', { link: text }), 'text/plain');
             });
           }}
         />
@@ -95,14 +104,19 @@ export default function SettingsScreen() {
         <Text style={{ color: colors.muted }}>
           {db.outbox.length > 0 ? t('syncPending', { count: db.outbox.length }) : t('syncIdle')}
         </Text>
-        {db.lastSyncError ? <Text style={{ color: colors.chili }}>{t('syncError')}: {db.lastSyncError}</Text> : null}
+        {db.lastSyncError ? (
+          <>
+            <Text style={{ color: colors.chili }}>{t('syncError')}: {t(syncErrorKey(db.lastSyncError))}</Text>
+            <Text style={[styles.detail, { color: colors.muted }]} selectable>{db.lastSyncError}</Text>
+          </>
+        ) : null}
         <ViewRow label={t('offline')} value={db.settings.offline} onChange={household.setOffline} />
         <Button label={t('syncNow')} tone="quiet" onPress={() => void household.flush()} />
       </Card>
       <Button testID="pilot-desk" label={t('pilotDesk')} tone="quiet" onPress={() => router.push('/admin')} />
       <Card>
         <Text style={{ color: colors.ink }}>{t('adsOff')}</Text>
-        <Text style={{ color: colors.muted }}>{pilotConfig.adsEnabled ? t('adsBody') : t('adsOff')}</Text>
+        {pilotConfig.adsEnabled ? <Text style={{ color: colors.muted }}>{t('adsBody')}</Text> : null}
         <Button
           label={db.settings.adsRemoved ? t('removeAdsDone') : t('removeAds')}
           tone="quiet"
@@ -130,6 +144,7 @@ function ViewRow({ label, value, onChange }: { label: string; value: boolean; on
 const styles = StyleSheet.create({
   note: { fontSize: 18, fontWeight: '800' },
   body: { lineHeight: 22 },
+  detail: { fontSize: 12 },
   payload: { minHeight: 80, borderWidth: 1, borderRadius: 12, padding: 10, fontSize: 12 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

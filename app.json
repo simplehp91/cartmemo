@@ -45,7 +45,23 @@
         }
       ],
       "expo-sqlite",
-      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "ja",
+              "en",
+              "vi"
+            ],
+            "android": [
+              "ja",
+              "en",
+              "vi"
+            ]
+          }
+        }
+      ],
       "expo-sharing",
       "expo-image",
       [

@@ -29,7 +29,7 @@ export default function JoinScreen() {
       <Header title={t('joinTitle')} />
       {params.n ? <Text style={{ color: colors.ink, fontSize: 18, fontWeight: '700' }}>{String(params.n)}</Text> : null}
       {state === 'ok' ? <Text style={{ color: colors.green }}>{t('joinOk')}</Text> : null}
-      {state === 'failed' ? <Text style={{ color: colors.chili }}>{t('inviteNeedsServer')}</Text> : null}
+      {state === 'failed' ? <Text style={{ color: colors.chili }}>{t('joinFail')}</Text> : null}
       {state !== 'ok' ? <Button testID="join-confirm" label={t('joinAction')} onPress={() => void join()} /> : null}
       <Button tone="quiet" label={t('back')} onPress={() => router.replace('/')} />
     </Screen>

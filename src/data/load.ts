@@ -1,5 +1,6 @@
 import type { Database } from '@/domain/types';
 import { PILOT_CURRENCY } from '@/domain/money';
+import { normalizeStoredNames } from '@/data/localeData';
 
 export type LoadResult = { ok: true; db: Database } | { ok: false; reason: 'unreadable' | 'newer_version' };
 
@@ -23,6 +24,7 @@ export function loadDatabase(raw: string): LoadResult {
   for (const key of ['lists', 'items', 'branches', 'chains', 'productLines', 'aliases', 'observations', 'receipts', 'outbox', 'events'] as const) {
     if (!Array.isArray(parsed[key])) (parsed as unknown as Record<string, unknown>)[key] = [];
   }
+  normalizeStoredNames(parsed);
   return { ok: true, db: parsed };
 }
 

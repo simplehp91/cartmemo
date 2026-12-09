@@ -10,6 +10,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHousehold } from '@/state/store';
 import { useColors, type Palette } from '@/ui/theme';
 import { MAX_CONTENT_WIDTH, useKeyboardVisible, useLayout } from './layout';
 import { testLabel } from './testLabel';
@@ -31,7 +32,13 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const keyboardVisible = useKeyboardVisible();
-  const column = { width: '100%' as const, maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' as const, paddingHorizontal: layout.gutter };
+  const column = {
+    width: '100%' as const,
+    maxWidth: MAX_CONTENT_WIDTH,
+    alignSelf: 'center' as const,
+    paddingLeft: Math.max(layout.gutter, insets.left),
+    paddingRight: Math.max(layout.gutter, insets.right),
+  };
   const body = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -57,12 +64,13 @@ export function Screen({
 
 export function Header({ title, back = false, right, testID }: { title: string; back?: boolean; right?: ReactNode; testID?: string }) {
   const colors = useColors();
+  const { t } = useHousehold();
   return (
     <View style={styles.header}>
       {back ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={testLabel("back")}
+          accessibilityLabel={testLabel("back") ?? t('back')}
           testID="back"
           onPress={() => router.back()}
           hitSlop={10}
@@ -73,7 +81,7 @@ export function Header({ title, back = false, right, testID }: { title: string; 
       ) : (
         <View style={styles.back} />
       )}
-      <Text testID={testID} accessibilityLabel={testLabel(testID)} accessibilityRole="header" style={[styles.title, { color: colors.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+      <Text testID={testID} accessibilityLabel={testLabel(testID)} accessibilityRole="header" style={[styles.title, back && styles.titleSub, { color: colors.ink }]} numberOfLines={2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit minimumFontScale={0.7}>
         {title}
       </Text>
       <View style={styles.headerRight}>{right}</View>
@@ -122,6 +130,8 @@ export function Field({
   placeholder,
   keyboard = 'default',
   testID,
+  error,
+  onBlur,
 }: {
   label?: string;
   value: string;
@@ -129,6 +139,9 @@ export function Field({
   placeholder?: string;
   keyboard?: TextInputProps['keyboardType'];
   testID?: string;
+  /** Shown under the field, in red, when the text could not be understood. */
+  error?: string | null;
+  onBlur?: () => void;
 }) {
   const colors = useColors();
   return (
@@ -136,14 +149,16 @@ export function Field({
       {label ? <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text> : null}
       <TextInput
         testID={testID}
-        accessibilityLabel={testLabel(testID)}
+        accessibilityLabel={testLabel(testID) ?? label ?? placeholder}
+        onBlur={onBlur}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         keyboardType={keyboard}
-        style={[styles.input, { color: colors.ink, backgroundColor: colors.card, borderColor: colors.line }]}
+        style={[styles.input, { color: colors.ink, backgroundColor: colors.card, borderColor: error ? colors.chili : colors.line }]}
       />
+      {error ? <Text style={[styles.fieldError, { color: colors.chili }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -152,13 +167,18 @@ export function Choice({
   options,
   value,
   onChange,
+  label,
 }: {
   options: { id: string; label: string; testID?: string }[];
   value: string;
   onChange: (id: string) => void;
+  /** Names the group ("Unit", "Tax", "Store") for sighted and screen-reader users. */
+  label?: string;
 }) {
   const colors = useColors();
   return (
+    <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {label ? <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text> : null}
     <View style={styles.choices}>
       {options.map((option) => {
         const selected = option.id === value;
@@ -166,7 +186,9 @@ export function Choice({
           <Pressable
             key={option.id}
             testID={option.testID}
-            accessibilityLabel={testLabel(option.testID)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={testLabel(option.testID) ?? option.label}
             onPress={() => onChange(option.id)}
             style={[
               styles.choice,
@@ -181,6 +203,7 @@ export function Choice({
         );
       })}
     </View>
+    </View>
   );
 }
 
@@ -194,17 +217,18 @@ export function Meta({ children, tone = 'muted', testID }: { children: string; t
   const color = tone === 'chili' ? colors.chili : tone === 'green' ? colors.green : tone === 'amber' ? colors.amber : colors.muted;
   const background = tone === 'chili' ? colors.chiliSoft : tone === 'green' ? colors.greenSoft : tone === 'amber' ? colors.amberSoft : 'transparent';
   return (
-    <Text testID={testID} accessibilityLabel={testLabel(testID)} style={[styles.meta, { color, backgroundColor: background }]}>{children}</Text>
+    <Text testID={testID} accessibilityLabel={testLabel(testID)} maxFontSizeMultiplier={1.4} style={[styles.meta, { color, backgroundColor: background }]}>{children}</Text>
   );
 }
 
 export function Snackbar({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={styles.snackWrap}>
+    <View pointerEvents="box-none" style={[styles.snackWrap, { bottom: Math.max(insets.bottom, 12) + 12, paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right) }]}>
       <View style={[styles.snack, { backgroundColor: colors.ink }]}>
         <Text style={[styles.snackText, { color: colors.bg }]}>{text}</Text>
-        <Pressable testID="undo-action" accessibilityLabel={testLabel("undo-action")} onPress={onAction} hitSlop={8} style={styles.snackHit}>
+        <Pressable testID="undo-action" onPress={onAction} accessibilityRole="button" accessibilityLabel={testLabel("undo-action") ?? action} hitSlop={8} style={styles.snackHit}>
           <Text style={[styles.snackAction, { color: colors.green }]}>{action}</Text>
         </Pressable>
       </View>
@@ -270,8 +294,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { paddingHorizontal: 20, paddingTop: 8, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 8 },
-  back: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   backLabel: { fontSize: 22, fontWeight: '600' },
+  titleSub: { fontSize: 24 },
   title: { flex: 1, fontSize: 28, fontWeight: '700', letterSpacing: -0.4 },
   headerRight: { minWidth: 36, alignItems: 'flex-end' },
   button: {
@@ -285,6 +310,7 @@ const styles = StyleSheet.create({
   buttonLabel: { fontSize: 16, fontWeight: '700' },
   field: { gap: 6 },
   fieldLabel: { fontSize: 13, fontWeight: '600' },
+  fieldError: { fontSize: 13 },
   input: {
     minHeight: 48,
     borderWidth: 1,
@@ -293,11 +319,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  choice: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
   card: { borderWidth: 1, borderRadius: 18, padding: 14, gap: 8 },
-  meta: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '700' },
+  meta: { overflow: 'hidden', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '700' },
   snackWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', paddingHorizontal: 16 },
-  snackHit: { minHeight: 36, justifyContent: 'center' },
+  snackHit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
   snack: {
     width: '100%',
     maxWidth: 560,

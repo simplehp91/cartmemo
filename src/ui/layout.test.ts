@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFor, MAX_CONTENT_WIDTH } from './layout';
+import { layoutFor, MAX_CONTENT_WIDTH } from './layoutMath';
 
 describe('layoutFor', () => {
   it('iPhone SE (320) is compact with tight gutters', () => {

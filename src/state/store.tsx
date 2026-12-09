@@ -34,6 +34,7 @@ import {
   updateSettings,
   type HouseholdInvite,
 } from '@/data/mutations';
+import { householdDisplayName } from '@/data/localeData';
 import { createDemoDatabase, createPilotDatabase, localeFromDevice } from '@/data/seed';
 import { readRaw, writeKey, writeRaw } from '@/data/storage';
 import { backupKey, loadDatabase } from '@/data/load';
@@ -148,7 +149,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       if (transport.id === 'local') return; // one device: nothing to push, nothing to pull; keep the outbox for a later server
       let working = snapshot;
       if (working.remoteHouseholdId !== working.settings.householdId) {
-        await transport.ensureHousehold(working.settings.householdId, working.settings.householdName);
+        await transport.ensureHousehold(working.settings.householdId, householdDisplayName(working.settings));
         working = markRemoteReady(dbRef.current ?? working);
         commit(working);
       }
@@ -297,7 +298,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         if (!current || transport.id === 'local') return null;
         try {
           if (current.remoteHouseholdId !== current.settings.householdId) {
-            await transport.ensureHousehold(current.settings.householdId, current.settings.householdName);
+            await transport.ensureHousehold(current.settings.householdId, householdDisplayName(current.settings));
             commit(markRemoteReady(dbRef.current ?? current));
           }
           const token = await transport.createInvite(current.settings.householdId);

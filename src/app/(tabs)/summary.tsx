@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { resolveBanner } from '@/ads/placement';
 import { shareTextFile } from '@/data/shareText';
-import { jstWeekKey } from '@/domain/dates';
+import { formatDate, jstWeekKey, jstWeekRange } from '@/domain/dates';
 import { evaluatePilot, metricsByHouseholdWeek, metricsCsv } from '@/domain/metrics';
 import { buildPilotExport } from '@/domain/pilotExport';
 import { pilotConfig } from '@/pilot/config';
@@ -11,12 +11,13 @@ import { Button, Card, Header, Screen } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 
 export default function SummaryScreen() {
-  const { db, t, ready } = useHousehold();
+  const { db, t, locale, ready } = useHousehold();
   const colors = useColors();
   const [preview, setPreview] = useState<string | null>(null);
   if (!ready || !db) return <Screen><Text style={{ color: colors.muted }}>{t('loading')}</Text></Screen>;
 
   const week = jstWeekKey(new Date().toISOString());
+  const range = jstWeekRange(new Date().toISOString());
   const rows = metricsByHouseholdWeek(db.events);
   const current = rows.find((row) => row.householdId === db.settings.householdId && row.jstWeek === week);
   const score = evaluatePilot(db.events, {
@@ -32,7 +33,7 @@ export default function SummaryScreen() {
   return (
     <Screen>
       <Header title={t('summaryTitle')} />
-      <Text style={{ color: colors.muted }}>{t('thisWeek')} · {week}</Text>
+      <Text style={{ color: colors.muted }}>{t('thisWeek')} · {formatDate(range.start, locale)} – {formatDate(range.end, locale)}</Text>
       <Card>
         <Stat label={t('receiptsThisWeek')} value={current?.receiptSubmitted ?? 0} />
         <Stat label={t('viewsThisWeek')} value={current?.priceHistoryViewedSelf ?? 0} />

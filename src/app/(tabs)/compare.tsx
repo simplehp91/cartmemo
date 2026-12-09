@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { comparePacks } from '@/domain/compare';
 import { formatUnitAmount, parseMoney } from '@/domain/money';
+import { isInvalidNumberText, parseDecimal } from '@/domain/numbers';
 import type { TaxBasis, UnitCode } from '@/domain/types';
 import { useHousehold } from '@/state/store';
 import { Button, Card, Choice, DecisionPrompt, Field, Header, Screen } from '@/ui/kit';
@@ -30,6 +31,10 @@ export default function CompareScreen() {
 
   const run = () => {
     const currency = db.settings.currency;
+    if (isInvalidNumberText(left.size) || isInvalidNumberText(right.size)) {
+      setResult({ ok: false, reason: 'invalid' });
+      return;
+    }
     const compared = comparePacks(toDraft(left, currency), toDraft(right, currency));
     setResult(compared);
     if (compared.ok) logCompare();
@@ -84,16 +89,17 @@ function PackForm({
   idPrefix: string;
   value: Side;
   onChange: (side: Side) => void;
-  t: (key: 'priceLabel' | 'sizeLabel' | 'packCountLabel' | 'unitG' | 'unitMl' | 'unitPc' | 'taxIncluded' | 'taxExcluded' | 'taxUnknown' | 'rate8' | 'rate10' | 'rateNone', vars?: Record<string, string | number>) => string;
+  t: (key: 'priceLabel' | 'sizeLabel' | 'numberInvalid' | 'unitLabel' | 'taxBasisLabel' | 'taxRateLabel' | 'packCountLabel' | 'unitG' | 'unitMl' | 'unitPc' | 'taxIncluded' | 'taxExcluded' | 'taxUnknown' | 'rate8' | 'rate10' | 'rateNone', vars?: Record<string, string | number>) => string;
 }) {
   const colors = useColors();
   return (
     <Card>
       <Text style={[styles.pack, { color: colors.ink }]}>{title}</Text>
       <Field testID={`${idPrefix}-price`} label={t('priceLabel')} value={value.price} onChangeText={(price) => onChange({ ...value, price })} keyboard="decimal-pad" />
-      <Field testID={`${idPrefix}-size`} label={t('sizeLabel')} value={value.size} onChangeText={(size) => onChange({ ...value, size })} keyboard="decimal-pad" />
+      <Field testID={`${idPrefix}-size`} label={t('sizeLabel')} value={value.size} onChangeText={(size) => onChange({ ...value, size })} keyboard="decimal-pad" error={isInvalidNumberText(value.size) ? t('numberInvalid') : null} />
       <Field label={t('packCountLabel')} value={value.packs} onChangeText={(packs) => onChange({ ...value, packs })} keyboard="number-pad" />
       <Choice
+        label={t('unitLabel')}
         value={value.unit}
         onChange={(unit) => onChange({ ...value, unit: unit as UnitCode })}
         options={[
@@ -103,6 +109,7 @@ function PackForm({
         ]}
       />
       <Choice
+        label={t('taxBasisLabel')}
         value={value.basis}
         onChange={(basis) => onChange({ ...value, basis: basis as TaxBasis })}
         options={[
@@ -113,6 +120,7 @@ function PackForm({
       />
       {value.basis === 'excluded' ? (
         <Choice
+          label={t('taxRateLabel')}
           value={value.rate}
           onChange={(rate) => onChange({ ...value, rate: rate as Side['rate'] })}
           options={[
@@ -168,7 +176,7 @@ function toDraft(side: Side, currency: Parameters<typeof parseMoney>[1]) {
     priceMinor: parseMoney(side.price, currency),
     basis: side.basis,
     rate: side.basis === 'excluded' && side.rate !== 'none' ? (side.rate === '8' ? 0.08 : 0.1) : null,
-    sizeAmount: side.size.trim() ? Number(side.size) : null,
+    sizeAmount: parseDecimal(side.size),
     unit: side.unit,
     packCount: Number(side.packs) || 1,
   };

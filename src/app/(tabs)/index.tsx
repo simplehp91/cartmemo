@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { householdDisplayName } from '@/data/localeData';
 import { findShrinkflation } from '@/domain/shrinkflation';
 import { useHousehold } from '@/state/store';
 import { Button, Card, Field, Header, Meta, Screen } from '@/ui/kit';
@@ -19,7 +20,7 @@ export default function ListsScreen() {
   return (
     <Screen>
       <Header title="GiỏNhớ" />
-      <Text style={[styles.sub, { color: colors.muted }]}>{db.settings.householdName}</Text>
+      <Text style={[styles.sub, { color: colors.muted }]}>{householdDisplayName(db.settings)}</Text>
       {process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? <Text testID="sample-note" accessibilityLabel={testLabel('sample-note')} style={[styles.note, { color: colors.muted }]}>{t('sampleNote')}</Text> : null}
       {loadNotice ? <Text style={[styles.note, { color: colors.chili }]}>{t('dataRecovered')}</Text> : null}
       {receipts.filter((receipt) => receipt.status === 'processing').map((receipt) => (

@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { hoursBetween } from '@/domain/dates';
+import { formatDate, hoursBetween, parseDateInput } from '@/domain/dates';
+import { isInvalidNumberText, parseDecimal } from '@/domain/numbers';
 import { parseMoney } from '@/domain/money';
-import { isIsoDate } from '@/domain/receiptParse';
 import { priorityLines } from '@/domain/review';
 import { pilotConfig } from '@/pilot/config';
 import type { ReceiptLine, TaxBasis, UnitCode } from '@/domain/types';
@@ -15,7 +15,7 @@ import { useColors } from '@/ui/theme';
 export default function ReviewScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const receiptId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { db, t, ready, setReceiptMeta, confirmReceipt, markNeedsRetake } = useHousehold();
+  const { db, t, locale, ready, setReceiptMeta, confirmReceipt, markNeedsRetake } = useHousehold();
   const colors = useColors();
   const [startedAt] = useState(() => new Date().toISOString());
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,19 +57,25 @@ export default function ReviewScreen() {
       {receipt.status === 'draft_ready' || receipt.status === 'confirmed' ? (
         <>
           <Choice
+            label={t('storeLabel')}
             value={receipt.branchId ?? ''}
             onChange={(branchId) => setReceiptMeta(receipt.id, { branchId: branchId || null })}
             options={[{ id: '', label: t('noBranch'), testID: 'branch-none' }, ...branches.map((branch) => ({ id: branch.id, label: branch.name, testID: `branch-${branch.id}` }))]}
           />
           <Field
             label={t('dateLabel')}
-            value={dateDraft ?? receipt.purchaseDate ?? ''}
-            onChangeText={(purchaseDate) => {
-              setDateDraft(purchaseDate);
-              if (purchaseDate === '') setReceiptMeta(receipt.id, { purchaseDate: null });
-              else if (isIsoDate(purchaseDate)) setReceiptMeta(receipt.id, { purchaseDate });
+            value={dateDraft ?? (receipt.purchaseDate ? formatDate(receipt.purchaseDate, locale) : '')}
+            onChangeText={(text) => {
+              setDateDraft(text);
+              const parsed = parseDateInput(text, locale);
+              if (text.trim() === '') setReceiptMeta(receipt.id, { purchaseDate: null });
+              else if (parsed) setReceiptMeta(receipt.id, { purchaseDate: parsed });
             }}
-            placeholder="2026-12-07"
+            onBlur={() => {
+              if (dateDraft == null || dateDraft.trim() === '' || parseDateInput(dateDraft, locale)) setDateDraft(null);
+            }}
+            error={dateDraft && dateDraft.trim() && !parseDateInput(dateDraft, locale) ? t('dateInvalid', { example: formatDate('2026-12-07', locale) }) : null}
+            placeholder={formatDate('2026-12-07', locale)}
           />
           {shown.map((line) => (
             <LineCard key={line.id} receiptId={receipt.id} line={line} locked={receipt.status !== 'draft_ready'} />
@@ -90,6 +96,7 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
   const colors = useColors();
   const suggestion = db?.productLines.find((product) => product.id === line.suggestionProductLineId);
   const [query, setQuery] = useState('');
+  const [sizeText, setSizeText] = useState(line.sizeAmount == null ? '' : String(line.sizeAmount));
   const products = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return (db?.productLines ?? [])
@@ -138,11 +145,13 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
           />
           <Field
             label={t('sizeLabel')}
-            value={line.sizeAmount == null ? '' : String(line.sizeAmount)}
+            value={sizeText}
             onChangeText={(value) => {
-              const amount = Number(value);
-              updateLine(receiptId, line.id, { sizeAmount: value.trim() && Number.isFinite(amount) && amount > 0 ? amount : null });
+              setSizeText(value); // keep what was typed ("0.", "1,5"); only the parsed number is stored
+              const amount = parseDecimal(value);
+              updateLine(receiptId, line.id, { sizeAmount: amount != null && amount > 0 ? amount : null });
             }}
+            error={isInvalidNumberText(sizeText) ? t('numberInvalid') : null}
             keyboard="decimal-pad"
           />
           <Field
@@ -152,16 +161,18 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
             keyboard="number-pad"
           />
           <Choice
+            label={t('unitLabel')}
             value={line.sizeUnit ?? ''}
             onChange={(unit) => updateLine(receiptId, line.id, { sizeUnit: (unit || null) as UnitCode | null })}
             options={[
-              { id: '', label: t('taxUnknown') },
+              { id: '', label: t('unitNone') },
               { id: 'g', label: t('unitG') },
               { id: 'ml', label: t('unitMl') },
               { id: 'pc', label: t('unitPc') },
             ]}
           />
           <Choice
+            label={t('taxBasisLabel')}
             value={line.taxBasis}
             onChange={(basis) => updateLine(receiptId, line.id, { taxBasis: basis as TaxBasis })}
             options={[

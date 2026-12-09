@@ -1,11 +1,13 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useHousehold } from '@/state/store';
+import { useColors } from '@/ui/theme';
 import { testLabel } from '@/ui/testLabel';
 
 export default function TabsLayout() {
   const { t } = useHousehold();
+  const colors = useColors();
   return (
-    <NativeTabs tintColor="#1E6B45" disableTransparentOnScrollEdge>
+    <NativeTabs tintColor={colors.green} disableTransparentOnScrollEdge>
       <NativeTabs.Trigger name="index" testID="tab-lists" accessibilityLabel={testLabel('tab-lists')}>
         <NativeTabs.Trigger.Label>{t('tabLists')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="list.bullet" md="list" />

@@ -1,4 +1,4 @@
-import { relocalizeDefaults } from '@/data/localeData';
+import { householdDisplayName, relocalizeDefaults } from '@/data/localeData';
 import { guessCategory } from '@/domain/category';
 import { findActiveReceiptByHash } from '@/domain/capture';
 import { hoursBetween, jstCalendarDate } from '@/domain/dates';
@@ -702,7 +702,7 @@ export function exportInvite(db: Database, now = nowIso(), token: string | null 
     kind: 'gionho-invite',
     exportedAt: now,
     householdId: db.settings.householdId,
-    householdName: db.settings.householdName,
+    householdName: householdDisplayName(db.settings),
     token,
   };
 }

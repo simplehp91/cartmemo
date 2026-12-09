@@ -1,7 +1,7 @@
 import { testLabel } from '@/ui/testLabel';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
 import { priceBadgeKeys, lastObservationPerBranch } from '@/domain/prices';
@@ -48,14 +48,16 @@ export default function ItemScreen() {
         value={shownName}
         onChangeText={setName}
       />
-      <Text
-        style={{ color: colors.green, fontWeight: '700' }}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('save')}
+        style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
         onPress={() => {
           if (name && name !== item.name) renameItem(item.id, name);
         }}
       >
-        {t('save')}
-      </Text>
+        <Text style={{ color: colors.green, fontWeight: '700' }}>{t('save')}</Text>
+      </Pressable>
       {hits.map(({ branch }) => (
         <Card key={branch.id}>
           <Text testID="shrink-card" accessibilityLabel={testLabel('shrink-card')} style={[styles.shrink, { color: colors.chili }]}>{t('shrinkTitle')}</Text>

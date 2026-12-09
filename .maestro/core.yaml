@@ -12,8 +12,8 @@ env:
   DEVICE_EXPECT: ""
   STORE_AEON: "AEON Shibuya"
   STORE_SEIYU: "Seiyu Sangenjaya"
-  DATE_OLD: "2026-12-01"
-  DATE_NEW: "2026-12-06"
+  DATE_OLD: "Dec 1, 2026"
+  DATE_NEW: "Dec 6, 2026"
 ---
 - launchApp:
     clearState: true

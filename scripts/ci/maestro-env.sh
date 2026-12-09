@@ -17,7 +17,7 @@ case "$lang" in
     chip="Tiếng Việt"; expect="Cài đặt" ;;
   *)
     echo "STORE_AEON=AEON Shibuya"; echo "STORE_SEIYU=Seiyu Sangenjaya"
-    echo "DATE_OLD=2026-12-01"; echo "DATE_NEW=2026-12-06"
+    echo "DATE_OLD=Dec 1, 2026"; echo "DATE_NEW=Dec 6, 2026"
     chip=""; expect="" ;;
 esac
 if [ "$lang" = en ]; then

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, TextInput } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, useWindowDimensions } from 'react-native';
 import { SAMPLE_RECEIPT_TEXT } from '@/ocr/engine';
 import { useHousehold } from '@/state/store';
 import { Button, Header, Screen } from '@/ui/kit';
@@ -11,13 +11,14 @@ export default function AdminReceiptScreen() {
   const receiptId = Array.isArray(params.id) ? params.id[0] : params.id;
   const { db, t, ready, applyOcrText, markDraftReady, markNeedsRetake } = useHousehold();
   const colors = useColors();
+  const window = useWindowDimensions();
   const receipt = db?.receipts.find((row) => row.id === receiptId);
   const [text, setText] = useState(receipt?.rawText ?? '');
   if (!ready || !db || !receipt) return null;
   return (
     <Screen>
       <Header title={t('adminTitle')} back />
-      {receipt.imageUri ? <Image source={{ uri: receipt.imageUri }} style={styles.image} /> : null}
+      {receipt.imageUri ? <Image source={{ uri: receipt.imageUri }} resizeMode="contain" accessibilityLabel={t('receiptPhoto')} style={[styles.image, { height: Math.round(window.height * 0.6), backgroundColor: colors.line }]} /> : null}
       <Text style={{ color: colors.muted, lineHeight: 20 }}>{t('adminIntro')}</Text>
       <TextInput
         value={text}
@@ -45,6 +46,6 @@ export default function AdminReceiptScreen() {
 }
 
 const styles = StyleSheet.create({
-  image: { width: '100%', height: 220, borderRadius: 16 },
+  image: { width: '100%', borderRadius: 16 },
   input: { minHeight: 180, borderWidth: 1, borderRadius: 16, padding: 12, textAlignVertical: 'top', fontSize: 15 },
 });

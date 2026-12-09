@@ -53,15 +53,17 @@ export default function ListDetailScreen() {
         right={
           <View style={styles.headerActions}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('renameList')}
               onPress={() => {
                 setNameDraft(list.name);
                 setEditingName(true);
               }}
-              hitSlop={8}
+              style={styles.headerAction}
             >
               <Text style={{ color: colors.green, fontWeight: '700' }}>✎</Text>
             </Pressable>
-            <Pressable onPress={() => deleteList(list.id)} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('delete')} onPress={() => deleteList(list.id)} style={styles.headerAction}>
               <Text style={{ color: colors.chili, fontWeight: '700' }}>{t('delete')}</Text>
             </Pressable>
           </View>
@@ -101,7 +103,7 @@ export default function ListDetailScreen() {
         </Pressable>
       </View>
       {suggestions.map((product) => (
-        <Pressable key={product.id} onPress={() => submit(product.name)}>
+        <Pressable key={product.id} accessibilityRole="button" style={styles.suggestion} onPress={() => submit(product.name)}>
           <Text style={{ color: colors.green, fontWeight: '600' }}>{product.name}</Text>
         </Pressable>
       ))}
@@ -135,7 +137,7 @@ export default function ListDetailScreen() {
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: item.checked }}
-                accessibilityLabel={testLabel(`item-check-${itemTestKey(item)}`)}
+                accessibilityLabel={testLabel(`item-check-${itemTestKey(item)}`) ?? item.name}
                 testID={`item-check-${itemTestKey(item)}`}
                 onPress={() => toggleItem(item.id)}
                 hitSlop={6}
@@ -148,6 +150,7 @@ export default function ListDetailScreen() {
               <Pressable
                 style={styles.itemBody}
                 accessibilityLabel={testLabel(`item-open-${itemTestKey(item)}`)}
+                accessibilityRole="button"
                 testID={`item-open-${itemTestKey(item)}`}
                 onPress={() => {
                   if (item.productLineId) logPriceView(item.productLineId);
@@ -156,7 +159,7 @@ export default function ListDetailScreen() {
               >
                 <Text style={[styles.itemName, { color: colors.ink }]}>{item.name}</Text>
                 <Text style={{ color: colors.muted }}>
-                  {[size, branch?.name, latest ? formatDate(latest.observedOn, locale) : null, latest?.pricePostDiscountMinor != null ? formatMoney(latest.pricePostDiscountMinor, latest.currency) : null]
+                  {[latest?.pricePostDiscountMinor != null ? formatMoney(latest.pricePostDiscountMinor, latest.currency) : null, size, branch?.name, latest ? formatDate(latest.observedOn, locale) : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </Text>
@@ -166,7 +169,7 @@ export default function ListDetailScreen() {
                   {shrunk ? <Meta tone="chili">{t('shrinkTitle')}</Meta> : null}
                 </View>
               </Pressable>
-              <Pressable accessibilityLabel={t('delete')} onPress={() => deleteItem(item.id)} hitSlop={8} style={styles.deleteHit}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${t('delete')}: ${item.name}`} onPress={() => deleteItem(item.id)} style={styles.deleteHit}>
                 <Text style={{ color: colors.muted, fontSize: 20 }}>×</Text>
               </Pressable>
             </View>
@@ -187,7 +190,8 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   addRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingLeft: 12 },
   addInput: { flex: 1, minHeight: 48, fontSize: 16 },
-  addButton: { margin: 6, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  addButton: { margin: 6, minHeight: 44, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  suggestion: { minHeight: 44, justifyContent: 'center' },
   section: { gap: 8 },
   sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   item: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingRight: 8 },
@@ -196,5 +200,6 @@ const styles = StyleSheet.create({
   itemBody: { flex: 1, gap: 3, paddingVertical: 12 },
   itemName: { fontSize: 17, fontWeight: '600', lineHeight: 22 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  deleteHit: { width: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  headerAction: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  deleteHit: { width: 44, minHeight: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
 });

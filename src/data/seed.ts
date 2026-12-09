@@ -1,4 +1,4 @@
-import { DEFAULT_HOUSEHOLD_NAME, DEFAULT_MEMBER_NAME, DEMO_NAMES, DEMO_SIZE_LABELS } from '@/data/localeData';
+import { DEMO_NAMES, DEMO_SIZE_LABELS } from '@/data/localeData';
 import { createId } from '@/domain/ids';
 import { jstCalendarDate } from '@/domain/dates';
 import { applyMatches } from '@/domain/match';
@@ -30,8 +30,8 @@ export function createEmptyDatabase(input: {
     version: 1,
     settings: {
       householdId: input.householdId ?? createId(),
-      householdName: DEFAULT_HOUSEHOLD_NAME[input.locale],
-      memberName: DEFAULT_MEMBER_NAME[input.locale],
+      householdName: '', // '' = the default name of whatever language is active
+      memberName: '',
       deviceId: input.deviceId ?? createId(),
       pseudonymousId: input.pseudonymousId ?? createId(),
       locale: input.locale,

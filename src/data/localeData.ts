@@ -1,10 +1,29 @@
+import { translate } from '@/i18n/messages';
 import type { Database, LocaleCode } from '@/domain/types';
 
 type ByLocale = Record<LocaleCode, string>;
 
-/** Names a household gets before anyone types anything. They follow the active language until edited. */
-export const DEFAULT_HOUSEHOLD_NAME: ByLocale = { ja: 'うち', en: 'Our home', vi: 'Nhà mình' };
-export const DEFAULT_MEMBER_NAME: ByLocale = { ja: '自分', en: 'Me', vi: 'Mình' };
+/**
+ * A household/member name that nobody typed is stored as '' and shown as the default of the CURRENT language,
+ * so it follows a language switch. Older data stored the default text itself; `normalizeStoredNames` turns that
+ * back into '' when a document is loaded.
+ */
+export function householdDisplayName(settings: { householdName: string; locale: LocaleCode }): string {
+  return settings.householdName.trim() || translate(settings.locale, 'defaultHouseholdName');
+}
+
+export function memberDisplayName(settings: { memberName: string; locale: LocaleCode }): string {
+  return settings.memberName.trim() || translate(settings.locale, 'defaultMemberName');
+}
+
+const isDefault = (value: string, key: 'defaultHouseholdName' | 'defaultMemberName') =>
+  (['ja', 'en', 'vi'] as const).some((locale) => value === translate(locale, key));
+
+/** Migration: names equal to a built-in default (written by older builds) become '' (= "follow the language"). */
+export function normalizeStoredNames(db: Database): void {
+  if (isDefault(db.settings.householdName, 'defaultHouseholdName')) db.settings.householdName = '';
+  if (isDefault(db.settings.memberName, 'defaultMemberName')) db.settings.memberName = '';
+}
 
 /**
  * Sample (demo) rows. Each has a stable id and a name per language so that the demo household reads
@@ -40,14 +59,11 @@ function swap(current: string, id: string, table: Record<string, ByLocale>, from
 }
 
 /**
- * Re-translate default and sample names after a language switch. A name is only replaced when it still equals
+ * Re-translate the sample (demo) names after a language switch. A name is only replaced when it still equals
  * the previous language's default, so anything the user typed (or renamed) is never touched.
  */
 export function relocalizeDefaults(db: Database, from: LocaleCode, to: LocaleCode): void {
   if (from === to) return;
-  const s = db.settings;
-  if (s.householdName === DEFAULT_HOUSEHOLD_NAME[from]) s.householdName = DEFAULT_HOUSEHOLD_NAME[to];
-  if (s.memberName === DEFAULT_MEMBER_NAME[from]) s.memberName = DEFAULT_MEMBER_NAME[to];
   for (const chain of db.chains) chain.name = swap(chain.name, chain.id, DEMO_NAMES, from, to);
   for (const branch of db.branches) branch.name = swap(branch.name, branch.id, DEMO_NAMES, from, to);
   for (const product of db.productLines) product.name = swap(product.name, product.id, DEMO_NAMES, from, to);
