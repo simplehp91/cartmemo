@@ -28,7 +28,23 @@ export default function ReviewScreen() {
   const { shown } = priorityLines(receipt.lines, Math.max(receipt.lines.length, pilotConfig.maxReviewLines));
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        receipt.status === 'draft_ready' ? (
+          <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+            <Button
+              testID="save-receipt"
+              label={t('saveSelected')}
+              onPress={() => {
+                const result = confirmReceipt(receipt.id, startedAt);
+                if (result.error === 'need_branch') setNotice(t('needBranch'));
+                else setNotice(t('savedCount', { count: result.saved }));
+              }}
+            />
+          </View>
+        ) : undefined
+      }
+    >
       <Header title={t('reviewTitle')} back />
       <Meta tone={receipt.status === 'needs_retake' ? 'chili' : 'green'}>{t(`status_${receipt.status}` as 'status_processing')}</Meta>
       {receipt.status === 'processing' ? <Text style={{ color: colors.ink, lineHeight: 22 }}>{t('processingBody')}</Text> : null}
@@ -58,17 +74,6 @@ export default function ReviewScreen() {
           {shown.map((line) => (
             <LineCard key={line.id} receiptId={receipt.id} line={line} locked={receipt.status !== 'draft_ready'} />
           ))}
-          {receipt.status === 'draft_ready' ? (
-            <Button
-              testID="save-receipt"
-              label={t('saveSelected')}
-              onPress={() => {
-                const result = confirmReceipt(receipt.id, startedAt);
-                if (result.error === 'need_branch') setNotice(t('needBranch'));
-                else setNotice(t('savedCount', { count: result.saved }));
-              }}
-            />
-          ) : null}
           <Button label={t('retake')} tone="danger" onPress={() => markNeedsRetake(receipt.id)} />
         </>
       ) : null}

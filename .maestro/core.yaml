@@ -147,12 +147,9 @@ appId: com.gionho.app
     index: 1
 - tapOn:
     id: "branch-branch_aeon"
-# Android does not count this bottom-of-page button as visible by id, but finds it by its label.
-- scrollUntilVisible:
-    element: ".*Save selected lines.*"
-    direction: DOWN
 - takeScreenshot: 07-review-before-save
-- tapOn: "Save selected lines"
+- tapOn:
+    id: "save-receipt"
 - assertVisible: ".*Saved 1 lines.*"
 - takeScreenshot: 08-receipt-saved
 - tapOn:
