@@ -75,12 +75,7 @@ jobs:
           set -euo pipefail
           mkdir -p e2e-artifacts
           WS=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -1)
-          SCHEME=$(python3 - "$WS" <<'PY'
-          import json, subprocess, sys
-          raw = subprocess.check_output(["xcodebuild", "-workspace", sys.argv[1], "-list", "-json"])
-          print(json.loads(raw)["workspace"]["schemes"][0])
-          PY
-          )
+          SCHEME=$(basename "$WS" .xcworkspace)
           echo "workspace=$WS scheme=$SCHEME"
           xcodebuild \
             -workspace "$WS" \
@@ -100,7 +95,8 @@ jobs:
       - name: Install app
         run: |
           set -euo pipefail
-          APP=$(find ios/build -type d -name '*.app' | head -1)
+          APP=$(find ios/build/Build/Products/Debug-iphonesimulator -maxdepth 1 -type d -name '*.app' | head -1)
+          test -n "$APP"
           echo "app=$APP"
           xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP"
       - name: Start Metro
@@ -154,6 +150,7 @@ jobs:
           yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
           "$MANAGER" --sdk_root="$SDK" --list 2>/dev/null | grep -E "platforms;android-3[5-9]|build-tools;3[5-9]" || true
       - name: Assemble debug APK
+        timeout-minutes: 25
         working-directory: android
         run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
       - name: Start Metro
