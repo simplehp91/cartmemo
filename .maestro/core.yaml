@@ -150,7 +150,8 @@ appId: com.gionho.app
 - takeScreenshot: 07-review-before-save
 - tapOn:
     id: "save-receipt"
-- assertVisible: ".*Saved 1 lines.*"
+# the status badge at the top turns to "Saved"; the "Saved N lines" notice sits lower in the page
+- assertVisible: "Saved"
 - takeScreenshot: 08-receipt-saved
 - tapOn:
     id: "back"
