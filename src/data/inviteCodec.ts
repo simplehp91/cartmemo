@@ -1,26 +1,32 @@
 import type { HouseholdInvite } from '@/data/mutations';
 
+const PREFIX = 'gionho://join/';
+
+/** `gionho://join/<token>?h=<householdId>&n=<household name>` — a link, not a data dump. */
 export function encodeInvite(invite: HouseholdInvite): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(invite));
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return `gionho-invite:${btoa(binary)}`;
+  if (!invite.token) return '';
+  const query = new URLSearchParams({ h: invite.householdId, n: invite.householdName });
+  return `${PREFIX}${encodeURIComponent(invite.token)}?${query.toString()}`;
 }
 
 export function decodeInvite(text: string): HouseholdInvite | null {
   try {
     const trimmed = text.trim();
-    const json = trimmed.startsWith('gionho-invite:') ? decodeBase64(trimmed.slice('gionho-invite:'.length)) : trimmed;
-    const parsed = JSON.parse(json) as HouseholdInvite;
-    if (parsed.kind !== 'gionho-invite' || parsed.version !== 1 || !parsed.householdId) return null;
-    return parsed;
+    if (!trimmed.startsWith(PREFIX)) return null;
+    const rest = trimmed.slice(PREFIX.length);
+    const [rawToken, rawQuery = ''] = rest.split('?');
+    const token = decodeURIComponent(rawToken);
+    const query = new URLSearchParams(rawQuery);
+    if (!token) return null;
+    return {
+      version: 2,
+      kind: 'gionho-invite',
+      exportedAt: new Date().toISOString(),
+      householdId: query.get('h') ?? '',
+      householdName: query.get('n') ?? '',
+      token,
+    };
   } catch {
     return null;
   }
-}
-
-function decodeBase64(payload: string): string {
-  const binary = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
 }

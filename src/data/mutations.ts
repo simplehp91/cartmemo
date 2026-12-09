@@ -2,6 +2,7 @@ import { guessCategory } from '@/domain/category';
 import { findActiveReceiptByHash } from '@/domain/capture';
 import { hoursBetween } from '@/domain/dates';
 import { createId } from '@/domain/ids';
+import { PILOT_CURRENCY } from '@/domain/money';
 import { applyMatches } from '@/domain/match';
 import { normalizeReceiptName } from '@/domain/normalize';
 import { parseJapaneseReceipt } from '@/domain/receiptParse';
@@ -33,12 +34,18 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** Stamp the fields a local edit changed, so older remote edits of the same field do not win. */
+function touch(row: Versioned, fields: string[], now: string): void {
+  row.fieldTimes = { ...(row.fieldTimes ?? {}), ...Object.fromEntries(fields.map((field) => [field, now])) };
+}
+
 function nowIso(now?: string): string {
   return now ?? new Date().toISOString();
 }
 
-function pushOp(db: Database, entity: SyncEntity, entityId: string, kind: SyncKind, payload: object, now: string): void {
+function pushOp(db: Database, entity: SyncEntity, entityId: string, kind: SyncKind, payload: object, now: string, fields?: string[]): void {
   db.outbox.push({
+    ...(fields ? { fields } : {}),
     opId: createId(),
     householdId: db.settings.householdId,
     deviceId: db.settings.deviceId,
@@ -89,7 +96,8 @@ export function renameList(db: Database, id: string, name: string, now = nowIso(
   if (!list) return db;
   list.name = trimmed;
   list.updatedAt = now;
-  pushOp(next, 'list', list.id, 'upsert', list, now);
+  touch(list, ['name'], now);
+  pushOp(next, 'list', list.id, 'upsert', list, now, ['name']);
   return next;
 }
 
@@ -145,7 +153,8 @@ export function setItemChecked(db: Database, id: string, checked: boolean, now =
   item.checked = checked;
   item.checkedAt = checked ? now : null;
   item.updatedAt = now;
-  pushOp(next, 'item', item.id, 'upsert', item, now);
+  touch(item, ['checked', 'checkedAt'], now);
+  pushOp(next, 'item', item.id, 'upsert', item, now, ['checked', 'checkedAt']);
   return next;
 }
 
@@ -155,17 +164,28 @@ export function renameItem(db: Database, id: string, name: string, now = nowIso(
   const next = clone(db);
   const item = next.items.find((row) => row.id === id && row.deletedAt == null);
   if (!item) return db;
-  item.name = trimmed;
-  item.categoryId = guessCategory(trimmed);
-  item.updatedAt = now;
-  pushOp(next, 'item', item.id, 'upsert', item, now);
-  const product = item.productLineId ? next.productLines.find((row) => row.id === item.productLineId) : undefined;
-  if (product && product.deletedAt == null) {
-    product.name = trimmed;
-    product.categoryId = item.categoryId;
-    product.updatedAt = now;
+  // Renaming one list item must not rename the shared product line (and with it other items and price history).
+  // The item is relinked to the product line that matches the new name, creating one when none exists.
+  const folded = normalizeReceiptName(trimmed);
+  let product = next.productLines.find((row) => row.deletedAt == null && normalizeReceiptName(row.name) === folded);
+  if (!product) {
+    product = {
+      id: createId(),
+      name: trimmed,
+      jan: null,
+      categoryId: guessCategory(trimmed),
+      updatedAt: now,
+      deletedAt: null,
+    };
+    next.productLines.push(product);
     pushOp(next, 'productLine', product.id, 'upsert', product, now);
   }
+  item.name = trimmed;
+  item.productLineId = product.id;
+  item.categoryId = product.categoryId;
+  item.updatedAt = now;
+  touch(item, ['name', 'productLineId', 'categoryId'], now);
+  pushOp(next, 'item', item.id, 'upsert', item, now, ['name', 'productLineId', 'categoryId']);
   return next;
 }
 
@@ -206,7 +226,9 @@ export function submitReceipt(
     warnings: string[];
     now?: string;
   },
-): { db: Database; result: { kind: 'duplicate'; receiptId: string } | { kind: 'created'; receiptId: string } } {
+): { db: Database; result: { kind: 'duplicate'; receiptId: string } | { kind: 'created'; receiptId: string } | { kind: 'unverified' } } {
+  // A path-based key cannot recognise the same photo picked twice (the picker copies it to a new cache file each time).
+  if (!/^[0-9a-f]{64}$/.test(input.imageHash)) return { db, result: { kind: 'unverified' } };
   const existing = findActiveReceiptByHash(db.receipts, input.imageHash);
   if (existing) return { db, result: { kind: 'duplicate', receiptId: existing.id } };
   const now = nowIso(input.now);
@@ -270,6 +292,8 @@ export function setReceiptMeta(
   const next = clone(db);
   const receipt = activeReceipt(next, receiptId);
   if (!receipt) return db;
+  // After saving, the store and date are part of the price book; changing them here would make the two disagree.
+  if (receipt.status === 'confirmed') return db;
   if (patch.branchId !== undefined) receipt.branchId = patch.branchId;
   if (patch.purchaseDate !== undefined) receipt.purchaseDate = patch.purchaseDate;
   if (patch.totalMinor !== undefined) receipt.totalMinor = patch.totalMinor;
@@ -540,7 +564,9 @@ export function updateSettings(
   now = nowIso(),
 ): Database {
   const next = clone(db);
-  next.settings = { ...next.settings, ...patch, updatedAt: now };
+  const { currency: _ignored, ...allowed } = patch; // the pilot prices everything in yen
+  void _ignored;
+  next.settings = { ...next.settings, ...allowed, currency: PILOT_CURRENCY, updatedAt: now };
   return next;
 }
 
@@ -583,52 +609,54 @@ export function setSyncError(db: Database, message: string): Database {
   return next;
 }
 
+/**
+ * An invite carries no household data: only which household to join and a server-issued token.
+ * Everything else arrives through the household's own sync log once the server has added the device.
+ */
 export interface HouseholdInvite {
-  version: 1;
+  version: 2;
   kind: 'gionho-invite';
   exportedAt: string;
   householdId: string;
   householdName: string;
-  chains: Database['chains'];
-  branches: Database['branches'];
-  productLines: Database['productLines'];
-  aliases: Database['aliases'];
-  lists: Database['lists'];
-  items: Database['items'];
-  observations: Database['observations'];
-  receipts: Database['receipts'];
-  events: Database['events'];
+  token: string | null;
 }
 
-export function exportInvite(db: Database, now = nowIso()): HouseholdInvite {
+export function exportInvite(db: Database, now = nowIso(), token: string | null = null): HouseholdInvite {
   return {
-    version: 1,
+    version: 2,
     kind: 'gionho-invite',
     exportedAt: now,
     householdId: db.settings.householdId,
     householdName: db.settings.householdName,
-    chains: db.chains,
-    branches: db.branches,
-    productLines: db.productLines,
-    aliases: db.aliases,
-    lists: db.lists,
-    items: db.items,
-    observations: db.observations,
-    receipts: db.receipts,
-    events: db.events,
+    token,
   };
 }
 
-export function applyInvite(db: Database, invite: HouseholdInvite): Database {
-  const entities = ['chains', 'branches', 'productLines', 'aliases', 'lists', 'items', 'observations', 'receipts'] as const;
+const ENTITY_KEYS: Array<[keyof Pick<Database, 'chains' | 'branches' | 'productLines' | 'aliases' | 'lists' | 'items' | 'observations' | 'receipts'>, SyncEntity]> = [
+  ['chains', 'chain'],
+  ['branches', 'branch'],
+  ['productLines', 'productLine'],
+  ['aliases', 'alias'],
+  ['lists', 'list'],
+  ['items', 'item'],
+  ['observations', 'observation'],
+  ['receipts', 'receipt'],
+];
+
+/**
+ * Every local row as an op for the current household. Op ids are deterministic so uploading twice is harmless.
+ * Used on first connection to a server and when joining a household, so local history is not lost.
+ */
+export function reenqueueAll(db: Database, includeEvents: boolean): SyncOp[] {
+  const householdId = db.settings.householdId;
   const ops: SyncOp[] = [];
-  for (const key of entities) {
-    const entity = key === 'chains' ? 'chain' : key === 'branches' ? 'branch' : key === 'productLines' ? 'productLine' : key === 'aliases' ? 'alias' : key === 'lists' ? 'list' : key === 'items' ? 'item' : key === 'observations' ? 'observation' : 'receipt';
-    for (const row of invite[key]) {
+  for (const [key, entity] of ENTITY_KEYS) {
+    for (const row of db[key] as Versioned[]) {
       ops.push({
-        opId: `invite:${row.id}:${row.updatedAt}:${row.deletedAt ?? 'live'}`,
-        householdId: invite.householdId,
-        deviceId: 'invite',
+        opId: `sync:${householdId}:${entity}:${row.id}:${row.updatedAt}:${row.deletedAt ?? 'live'}`,
+        householdId,
+        deviceId: db.settings.deviceId,
         entity,
         entityId: row.id,
         updatedAt: row.updatedAt,
@@ -637,26 +665,44 @@ export function applyInvite(db: Database, invite: HouseholdInvite): Database {
       });
     }
   }
-  for (const event of invite.events) {
-    ops.push({
-      opId: `invite-event:${event.eventId}`,
-      householdId: invite.householdId,
-      deviceId: 'invite',
-      entity: 'event',
-      entityId: event.eventId,
-      updatedAt: event.timestamp,
-      kind: 'upsert',
-      payload: event as unknown as Record<string, unknown>,
-    });
+  if (includeEvents) {
+    for (const event of db.events) {
+      ops.push({
+        opId: `sync:${householdId}:event:${event.eventId}`,
+        householdId,
+        deviceId: db.settings.deviceId,
+        entity: 'event',
+        entityId: event.eventId,
+        updatedAt: event.timestamp,
+        kind: 'upsert',
+        payload: event as unknown as Record<string, unknown>,
+      });
+    }
   }
-  const merged = applyRemoteOps(db, ops, db.syncCursor);
-  merged.settings = {
-    ...merged.settings,
-    householdId: invite.householdId,
-    householdName: invite.householdName,
-    updatedAt: invite.exportedAt,
-  };
-  return merged;
+  return ops;
+}
+
+/** The server now knows this household: upload everything once. */
+export function markRemoteReady(db: Database): Database {
+  const next = clone(db);
+  next.remoteHouseholdId = next.settings.householdId;
+  next.outbox = reenqueueAll(next, true);
+  return next;
+}
+
+/**
+ * Join another household. The cursor is reset (it belonged to the old household's log), the old outbox is
+ * discarded, and this device's own rows are re-addressed to the new household so none are lost or mis-routed.
+ */
+export function applyInvite(db: Database, invite: HouseholdInvite, now = nowIso()): Database {
+  const next = clone(db);
+  next.settings = { ...next.settings, householdId: invite.householdId, householdName: invite.householdName, updatedAt: now };
+  next.syncCursor = null;
+  next.lastSyncError = null;
+  next.remoteHouseholdId = invite.householdId; // the server added us when the token was redeemed
+  next.events = [];
+  next.outbox = reenqueueAll(next, false);
+  return next;
 }
 
 function observationFromLine(db: Database, receipt: Receipt, line: ReceiptLine, now: string): PriceObservation | null {
@@ -664,7 +710,8 @@ function observationFromLine(db: Database, receipt: Receipt, line: ReceiptLine, 
   const paid = line.pricePostDiscountMinor ?? line.pricePreDiscountMinor;
   if (paid == null || !receipt.branchId) return null;
   return {
-    id: createId(),
+    // Deterministic: the same synced draft confirmed on two devices collapses into one observation on merge.
+    id: `obs:${receipt.id}:${line.id}`,
     productLineId: line.productLineId,
     branchId: receipt.branchId,
     receiptId: receipt.id,

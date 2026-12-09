@@ -1,3 +1,4 @@
+import { PILOT_CURRENCY } from './money';
 import type { PriceObservation } from './types';
 
 export function lastObservationPerBranch(
@@ -6,7 +7,8 @@ export function lastObservationPerBranch(
 ): PriceObservation[] {
   const latest = new Map<string, PriceObservation>();
   for (const obs of observations) {
-    if (obs.deletedAt || obs.productLineId !== productLineId) continue;
+    if (obs.deletedAt || obs.productLineId !== productLineId || obs.currency !== PILOT_CURRENCY) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(obs.observedOn)) continue;
     const prev = latest.get(obs.branchId);
     if (
       !prev ||

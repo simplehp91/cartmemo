@@ -25,6 +25,22 @@ export function applyOps<T extends Versioned>(records: T[], ops: SyncOp[], entit
   return [...byId.values()];
 }
 
+/** Merge only the fields this op changed, each against that field's own last-write time. */
+function mergeFields<T extends Versioned>(current: T, payload: T, op: SyncOp): T {
+  const next = { ...current } as Record<string, unknown> & Versioned;
+  const times = { ...(current.fieldTimes ?? {}) };
+  for (const field of op.fields ?? []) {
+    const last = times[field] ?? times['*'] ?? '';
+    if (last > op.updatedAt) continue;
+    next[field] = (payload as unknown as Record<string, unknown>)[field];
+    times[field] = op.updatedAt;
+  }
+  next.fieldTimes = times;
+  next.updatedAt = current.updatedAt > op.updatedAt ? current.updatedAt : op.updatedAt;
+  next.deletedAt = null;
+  return next as unknown as T;
+}
+
 function applyOne<T extends Versioned>(current: T | null, op: SyncOp): T | null {
   const payload = op.payload as unknown as T;
   if (op.kind === 'delete') {
@@ -42,8 +58,10 @@ function applyOne<T extends Versioned>(current: T | null, op: SyncOp): T | null 
     }
     return current;
   }
+  if (op.fields && op.fields.length > 0 && current) return mergeFields(current, payload, op);
   if (current && current.updatedAt > op.updatedAt) return current;
-  return { ...payload, id: op.entityId, deletedAt: null, updatedAt: op.updatedAt };
+  const times = op.fields ? Object.fromEntries(op.fields.map((field) => [field, op.updatedAt])) : { '*': op.updatedAt };
+  return { ...payload, fieldTimes: times, id: op.entityId, deletedAt: null, updatedAt: op.updatedAt };
 }
 
 export function dedupeOps(ops: SyncOp[]): SyncOp[] {

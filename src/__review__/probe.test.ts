@@ -6,7 +6,8 @@ import { lastObservationPerBranch } from '@/domain/prices';
 import { applyOps } from '@/domain/syncMerge';
 import { comparePacks } from '@/domain/compare';
 import { parseMoney } from '@/domain/money';
-import { createPilotDatabase, createEmptyDatabase } from '@/data/seed';
+import { createPilotDatabase, createDemoDatabase, createEmptyDatabase } from '@/data/seed';
+import { SupabaseSyncTransport } from '@/data/syncTransport';
 import { addItem, addList, applyInvite, applyRemoteOps, exportInvite, setItemChecked, renameItem, submitReceipt, confirmReceipt, applyOcrText, markDraftReady, setReceiptMeta } from '@/data/mutations';
 import type { ListItem, PriceObservation, SyncOp } from '@/domain/types';
 
@@ -154,8 +155,8 @@ describe('sync probes', () => {
   it('Y1 concurrent tick (A) and rename (B) on the same item: neither edit is lost', () => {
     const base = { id: 'i', listId: 'l', productLineId: null, name: '牛乳', sizeLabel: '', categoryId: 'dairy', checked: false, checkedAt: null, createdAt: NOW } as ListItem;
     const merged = applyOps([{ ...base, updatedAt: NOW, deletedAt: null }], [
-      itemOp('i', '2026-12-07T01:00:01.000Z', { ...base, checked: true }),
-      itemOp('i', '2026-12-07T01:00:02.000Z', { ...base, name: '低脂肪乳' }),
+      { ...itemOp('i', '2026-12-07T01:00:01.000Z', { ...base, checked: true }), fields: ['checked'] },
+      { ...itemOp('i', '2026-12-07T01:00:02.000Z', { ...base, name: '低脂肪乳' }), fields: ['name'] },
     ], 'item');
     expect(merged[0]).toMatchObject({ checked: true, name: '低脂肪乳' });
   });
@@ -166,22 +167,38 @@ describe('sync probes', () => {
     ], 'item');
     expect(merged[0].deletedAt).not.toBeNull();
   });
-  it('Y3 offline device ops with OLDER timestamps are still pulled by a peer (cursor = updated_at gt)', () => {
-    // Simulate SupabaseSyncTransport.pull semantics: rows where updated_at > cursor, cursor = last row's updated_at.
-    const server: SyncOp[] = [];
-    const pull = (cursor: string | null) => {
-      const since = cursor ?? '1970-01-01T00:00:00.000Z';
-      const rows = server.filter((o) => o.updatedAt > since).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
-      return { ops: rows, cursor: rows.length ? rows[rows.length - 1].updatedAt : cursor };
+  it('Y3 offline device ops with OLDER timestamps are still pulled by a peer (server-assigned seq cursor)', async () => {
+    // A fake PostgREST: sync_ops with a server `seq`, filtered by household_id and `seq=gt.N`.
+    const server: Array<Record<string, unknown>> = [];
+    const fakeFetch = async (input: string, init?: RequestInit): Promise<Response> => {
+      const url = new URL(input);
+      const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+      if (url.pathname === '/auth/v1/signup') return json({ access_token: 't', user: { id: 'u' } });
+      if (url.pathname === '/rest/v1/sync_ops' && init?.method === 'POST') {
+        for (const row of JSON.parse(String(init.body)) as Array<Record<string, unknown>>) {
+          if (!server.some((r) => r.op_id === row.op_id)) server.push({ ...row, seq: server.length + 1 });
+        }
+        return json([], 201);
+      }
+      if (url.pathname === '/rest/v1/sync_ops') {
+        const since = Number((url.searchParams.get('seq') ?? 'gt.0').slice(3));
+        const rows = server.filter((r) => Number(r.seq) > since).sort((x, y) => Number(x.seq) - Number(y.seq));
+        return json(rows);
+      }
+      return json({}, 404);
     };
+    const transport = () => new SupabaseSyncTransport('https://x.test', 'anon', fakeFetch as never);
+    const a = transport();
+    const b = transport();
     // Device B is online, makes an edit at 10:20 and pulls.
-    server.push(itemOp('b1', '2026-12-07T10:20:00.000Z', { name: 'B item' }));
-    let cursorB = pull(null).cursor;
+    await b.push([itemOp('b1', '2026-12-07T10:20:00.000Z', { name: 'B item' })]);
+    let cursorB = (await b.pull(null, 'h')).cursor;
     // Device A was offline since 10:00, added an item at 10:00, reconnects at 10:30 and pushes.
-    server.push(itemOp('a1', '2026-12-07T10:00:00.000Z', { name: 'A offline item' }));
-    const got = pull(cursorB);
+    await a.push([itemOp('a1', '2026-12-07T10:00:00.000Z', { name: 'A offline item' })]);
+    const got = await b.pull(cursorB, 'h');
     cursorB = got.cursor;
-    expect(got.ops.map((o) => o.entityId)).toContain('a1');
+    expect(got.ops.map((o) => o.entityId)).toEqual(['a1']);
+    expect((await b.pull(cursorB, 'h')).ops).toEqual([]);
   });
   it('Y4 remote timestamps in Postgres format (+00:00, trimmed ms) order correctly against local Z timestamps', () => {
     const local = { id: 'i', updatedAt: '2026-12-07T01:00:00.120Z', deletedAt: null, name: 'local-older' } as unknown as ListItem;
@@ -209,16 +226,17 @@ describe('invite / persistence probes', () => {
     expect(joined.outbox.every((op) => op.householdId === a.settings.householdId)).toBe(true);
   });
   it('I3 invite payload does not carry receipts raw text / metric events of the inviter', () => {
-    const a = createPilotDatabase({ now: NOW, locale: 'ja' });
-    const inv = exportInvite(a);
-    expect(inv.events.length + inv.receipts.filter((r) => r.rawText).length).toBe(0);
+    const a = createDemoDatabase({ now: NOW, locale: 'ja' });
+    const inv = exportInvite(a, NOW, 'tok');
+    expect(Object.keys(inv).sort()).toEqual(['exportedAt', 'householdId', 'householdName', 'kind', 'token', 'version']);
+    expect(JSON.stringify(inv)).not.toContain('rawText');
   });
   it('I4 fresh install does not inject sample price history/receipts into the real household', () => {
     const db = createPilotDatabase({ now: NOW, locale: 'ja' });
     expect(db.observations.length + db.receipts.length).toBe(0);
   });
   it('R1 same receipt image confirmed on two devices does not double the price history', () => {
-    const db = createPilotDatabase({ now: NOW, locale: 'ja' });
+    const db = createDemoDatabase({ now: NOW, locale: 'ja' });
     const r1 = confirmReceipt(db, 'receipt_draft', NOW, '2026-12-07T01:01:00.000Z');
     const r2 = confirmReceipt(db, 'receipt_draft', NOW, '2026-12-07T01:02:00.000Z'); // device 2, same synced draft
     const merged = applyRemoteOps(r1.db, r2.db.outbox, null);
@@ -235,15 +253,18 @@ describe('invite / persistence probes', () => {
     const pl = db.productLines.find((p) => p.id === i1.productLineId)!;
     expect(pl.name).toBe('牛乳');
   });
-  it('R3 hash-failure fallback still dedupes a re-picked library photo (different cache URI)', () => {
-    const db = createPilotDatabase({ now: NOW, locale: 'ja' });
+  it('R3 a path-based hash fallback never creates a receipt (the same photo would not dedupe)', () => {
+    const db = createDemoDatabase({ now: NOW, locale: 'ja' });
     const base = { imageUri: null, source: 'library' as const, branchId: null, purchaseDate: null, totalMinor: null, warnings: [] };
     const a = submitReceipt(db, { ...base, imageHash: 'uri:file:///cache/ImagePicker/AAA.jpg' });
-    const b = submitReceipt(a.db, { ...base, imageHash: 'uri:file:///cache/ImagePicker/BBB.jpg' });
-    expect(b.result.kind).toBe('duplicate');
+    expect(a.result.kind).toBe('unverified');
+    expect(a.db.receipts).toHaveLength(db.receipts.length);
+    const real = submitReceipt(db, { ...base, imageHash: 'b'.repeat(64) });
+    expect(real.result.kind).toBe('created');
+    expect(submitReceipt(real.db, { ...base, imageHash: 'b'.repeat(64) }).result.kind).toBe('duplicate');
   });
   it('R4 changing branch on a CONFIRMED receipt is rejected (observations would keep the old branch)', () => {
-    const db = createPilotDatabase({ now: NOW, locale: 'ja' });
+    const db = createDemoDatabase({ now: NOW, locale: 'ja' });
     const c = confirmReceipt(db, 'receipt_draft', NOW, '2026-12-07T01:01:00.000Z').db;
     const other = c.branches.find((b) => b.id !== 'branch_aeon')!.id;
     const moved = setReceiptMeta(c, 'receipt_draft', { branchId: other });

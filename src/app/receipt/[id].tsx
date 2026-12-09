@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { hoursBetween } from '@/domain/dates';
 import { parseMoney } from '@/domain/money';
+import { isIsoDate } from '@/domain/receiptParse';
 import { priorityLines } from '@/domain/review';
 import { pilotConfig } from '@/pilot/config';
 import type { ReceiptLine, TaxBasis, UnitCode } from '@/domain/types';
@@ -18,11 +19,13 @@ export default function ReviewScreen() {
   const colors = useColors();
   const [startedAt] = useState(() => new Date().toISOString());
   const [notice, setNotice] = useState<string | null>(null);
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
   if (!ready || !db || !receiptId) return null;
   const receipt = db.receipts.find((row) => row.id === receiptId && row.deletedAt == null);
   if (!receipt) return <Screen><Header title={t('reviewTitle')} back /></Screen>;
   const branches = db.branches.filter((branch) => branch.deletedAt == null);
-  const { shown, hiddenCount } = priorityLines(receipt.lines, pilotConfig.maxReviewLines);
+  // Every line that can be saved is shown: nothing is saved that the user did not get to see.
+  const { shown } = priorityLines(receipt.lines, Math.max(receipt.lines.length, pilotConfig.maxReviewLines));
 
   return (
     <Screen>
@@ -40,20 +43,24 @@ export default function ReviewScreen() {
           <Choice
             value={receipt.branchId ?? ''}
             onChange={(branchId) => setReceiptMeta(receipt.id, { branchId: branchId || null })}
-            options={[{ id: '', label: t('noBranch') }, ...branches.map((branch) => ({ id: branch.id, label: branch.name }))]}
+            options={[{ id: '', label: t('noBranch'), testID: 'branch-none' }, ...branches.map((branch) => ({ id: branch.id, label: branch.name, testID: `branch-${branch.id}` }))]}
           />
           <Field
             label={t('dateLabel')}
-            value={receipt.purchaseDate ?? ''}
-            onChangeText={(purchaseDate) => setReceiptMeta(receipt.id, { purchaseDate: purchaseDate || null })}
+            value={dateDraft ?? receipt.purchaseDate ?? ''}
+            onChangeText={(purchaseDate) => {
+              setDateDraft(purchaseDate);
+              if (purchaseDate === '') setReceiptMeta(receipt.id, { purchaseDate: null });
+              else if (isIsoDate(purchaseDate)) setReceiptMeta(receipt.id, { purchaseDate });
+            }}
             placeholder="2026-12-07"
           />
           {shown.map((line) => (
             <LineCard key={line.id} receiptId={receipt.id} line={line} locked={receipt.status !== 'draft_ready'} />
           ))}
-          {hiddenCount > 0 ? <Text style={{ color: colors.muted }}>{t('hiddenLines', { count: hiddenCount })}</Text> : null}
           {receipt.status === 'draft_ready' ? (
             <Button
+              testID="save-receipt"
               label={t('saveSelected')}
               onPress={() => {
                 const result = confirmReceipt(receipt.id, startedAt);
@@ -77,10 +84,14 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
   const { db, t, updateLine, resolveLine } = useHousehold();
   const colors = useColors();
   const suggestion = db?.productLines.find((product) => product.id === line.suggestionProductLineId);
-  const products = useMemo(
-    () => (db?.productLines ?? []).filter((product) => product.deletedAt == null).slice(0, 8),
-    [db?.productLines],
-  );
+  const [query, setQuery] = useState('');
+  const products = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return (db?.productLines ?? [])
+      .filter((product) => product.deletedAt == null && product.id !== suggestion?.id)
+      .filter((product) => !needle || product.name.toLowerCase().includes(needle))
+      .slice(0, 8);
+  }, [db?.productLines, query, suggestion?.id]);
   if (!db) return null;
   const priceText = line.pricePostDiscountMinor == null ? '' : String(line.pricePostDiscountMinor);
   return (
@@ -90,10 +101,17 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
       {line.uncertain ? <Meta tone="amber">{t('uncertainHint')}</Meta> : null}
       {!locked && line.uncertain ? (
         <View style={styles.actions}>
+          {suggestion ? (
+            <Button
+              testID={`match-suggestion-${line.id}`}
+              label={`${t('matchItem')}: ${suggestion.name} ★`}
+              onPress={() => resolveLine(receiptId, line.id, 'match', suggestion.id)}
+            />
+          ) : null}
+          <Field label={t('matchItem')} value={query} onChangeText={setQuery} />
           {products.map((product) => (
             <Button key={product.id} label={`${t('matchItem')}: ${product.name}`} tone="quiet" onPress={() => resolveLine(receiptId, line.id, 'match', product.id)} />
           ))}
-          {suggestion ? null : null}
           <Button label={t('createItem')} onPress={() => resolveLine(receiptId, line.id, 'create')} />
           <Button label={t('skipLine')} tone="danger" onPress={() => resolveLine(receiptId, line.id, 'skip')} />
         </View>
@@ -116,7 +134,10 @@ function LineCard({ receiptId, line, locked }: { receiptId: string; line: Receip
           <Field
             label={t('sizeLabel')}
             value={line.sizeAmount == null ? '' : String(line.sizeAmount)}
-            onChangeText={(value) => updateLine(receiptId, line.id, { sizeAmount: value.trim() ? Number(value) : null })}
+            onChangeText={(value) => {
+              const amount = Number(value);
+              updateLine(receiptId, line.id, { sizeAmount: value.trim() && Number.isFinite(amount) && amount > 0 ? amount : null });
+            }}
             keyboard="decimal-pad"
           />
           <Field

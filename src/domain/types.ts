@@ -40,6 +40,8 @@ export interface Versioned {
   id: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Per-field last-write times so two devices editing different fields of one record both win. */
+  fieldTimes?: Record<string, string>;
 }
 
 export interface HouseholdSettings {
@@ -198,6 +200,8 @@ export interface SyncOp {
   updatedAt: string;
   kind: SyncKind;
   payload: Record<string, unknown>;
+  /** For an upsert that only changed some fields: merge just these, not the whole record. */
+  fields?: string[];
 }
 
 export interface Database {
@@ -213,8 +217,11 @@ export interface Database {
   receipts: Receipt[];
   events: MetricEvent[];
   outbox: SyncOp[];
+  /** Server-assigned sequence number of the last pulled op (as a string), not a client timestamp. */
   syncCursor: string | null;
   lastSyncError: string | null;
+  /** The household this device has fully uploaded to the server; when it differs, everything is re-enqueued. */
+  remoteHouseholdId?: string | null;
 }
 
 export const METRIC = {

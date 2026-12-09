@@ -18,3 +18,11 @@ export function readRaw(): string | null {
 export function writeRaw(value: string): void {
   bucket()?.setItem(KEY, value);
 }
+
+export function readKey(key: string): string | null {
+  return bucket()?.getItem(key) ?? null;
+}
+
+export function writeKey(key: string, value: string): void {
+  bucket()?.setItem(key, value);
+}

@@ -54,6 +54,11 @@ export function validIsoDate(year: number, month: number, day: number): string |
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
+export function isIsoDate(text: string): boolean {
+  const m = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return !!m && validIsoDate(Number(m[1]), Number(m[2]), Number(m[3])) === text;
+}
+
 const PHONE = /(?:^|\D)0\d{1,4}-\d{1,4}-\d{3,4}(?!\d)/;
 
 /** True for any line that looks like a date, valid or not, so it is never read as an item. */

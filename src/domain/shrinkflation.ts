@@ -1,4 +1,5 @@
 import type { PriceObservation } from './types';
+import { PILOT_CURRENCY } from './money';
 import { totalBaseAmount } from './units';
 
 /**
@@ -58,12 +59,14 @@ export function findShrinkflation(
   branchId: string,
 ): ShrinkflationHit | null {
   const history = observations
-    .filter((obs) => obs.deletedAt == null && obs.productLineId === productLineId && obs.branchId === branchId)
+    .filter((obs) => obs.deletedAt == null && obs.currency === PILOT_CURRENCY && obs.productLineId === productLineId && obs.branchId === branchId)
     .sort(sortNewest);
   const current = history[0];
   if (!current) return null;
   const previous = history.slice(1).find((obs) => regularTax(obs) != null && totalSize(obs) != null);
   if (!previous) return null;
+  // Only the same unit can shrink: 100 g -> 85 ml is a different product, not a smaller pack.
+  if (previous.sizeUnit == null || previous.sizeUnit !== current.sizeUnit) return null;
   const show = shouldShowShrinkflationCard({
     sameProductLine: true,
     sameBranch: true,

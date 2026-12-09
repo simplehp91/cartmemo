@@ -68,9 +68,9 @@ describe('sync merge', () => {
 describe('price memory per branch', () => {
   it('keeps the latest price at each branch', () => {
     const rows = [
-      { id: '1', productLineId: 'milk', branchId: 'aeon', observedOn: '2026-12-01', recordedAt: '2026-12-01T00:00:00.000Z', pricePostDiscountMinor: 248, deletedAt: null },
-      { id: '2', productLineId: 'milk', branchId: 'aeon', observedOn: '2026-12-06', recordedAt: '2026-12-06T00:00:00.000Z', pricePostDiscountMinor: 258, deletedAt: null },
-      { id: '3', productLineId: 'milk', branchId: 'seiyu', observedOn: '2026-12-03', recordedAt: '2026-12-03T00:00:00.000Z', pricePostDiscountMinor: 218, deletedAt: null },
+      { id: '1', productLineId: 'milk', branchId: 'aeon', currency: 'JPY', observedOn: '2026-12-01', recordedAt: '2026-12-01T00:00:00.000Z', pricePostDiscountMinor: 248, deletedAt: null },
+      { id: '2', productLineId: 'milk', branchId: 'aeon', currency: 'JPY', observedOn: '2026-12-06', recordedAt: '2026-12-06T00:00:00.000Z', pricePostDiscountMinor: 258, deletedAt: null },
+      { id: '3', productLineId: 'milk', branchId: 'seiyu', currency: 'JPY', observedOn: '2026-12-03', recordedAt: '2026-12-03T00:00:00.000Z', pricePostDiscountMinor: 218, deletedAt: null },
     ] as PriceObservation[];
     const latest = lastObservationPerBranch(rows, 'milk');
     expect(latest.map((row) => [row.branchId, row.pricePostDiscountMinor])).toEqual([

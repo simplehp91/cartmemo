@@ -55,7 +55,21 @@ export function createEmptyDatabase(input: {
   };
 }
 
+/** What a real household starts with: nothing invented. No sample prices, receipts, stores or lists. */
 export function createPilotDatabase(input: {
+  now: string;
+  locale: LocaleCode;
+  deviceId?: string;
+  pseudonymousId?: string;
+}): Database {
+  return createEmptyDatabase(input);
+}
+
+/**
+ * Demo household with sample stores, prices and receipts. For UI tests and screenshots only:
+ * it is used when EXPO_PUBLIC_DEMO_SEED=1 and never mixed into a real household.
+ */
+export function createDemoDatabase(input: {
   now: string;
   locale: LocaleCode;
   deviceId?: string;

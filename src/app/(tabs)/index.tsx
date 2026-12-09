@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { testLabel } from '@/ui/testLabel';
 
 export default function ListsScreen() {
-  const { db, t, ready, addList } = useHousehold();
+  const { db, t, ready, addList, loadNotice } = useHousehold();
   const colors = useColors();
   const [name, setName] = useState('');
   if (!ready || !db) return <Screen><Text style={{ color: colors.muted }}>{t('loading')}</Text></Screen>;
@@ -20,7 +20,8 @@ export default function ListsScreen() {
     <Screen>
       <Header title="GiỏNhớ" />
       <Text style={[styles.sub, { color: colors.muted }]}>{db.settings.householdName}</Text>
-      <Text style={[styles.note, { color: colors.muted }]}>{t('sampleNote')}</Text>
+      {process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? <Text style={[styles.note, { color: colors.muted }]}>{t('sampleNote')}</Text> : null}
+      {loadNotice ? <Text style={[styles.note, { color: colors.chili }]}>{t('dataRecovered')}</Text> : null}
       {receipts.filter((receipt) => receipt.status === 'processing').map((receipt) => (
         <Pressable
           key={receipt.id}

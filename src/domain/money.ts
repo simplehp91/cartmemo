@@ -1,5 +1,8 @@
 import type { CurrencyCode } from './types';
 
+/** The pilot prices everything in yen; other currencies are not mixed into the price book. */
+export const PILOT_CURRENCY: CurrencyCode = 'JPY';
+
 export function minorScale(currency: CurrencyCode): number {
   return currency === 'USD' ? 100 : 1;
 }
@@ -12,12 +15,12 @@ function groupDigits(value: number, separator: string): string {
 export function parseMoney(input: string, currency: CurrencyCode): number | null {
   const cleaned = input.normalize('NFKC').trim();
   if (!cleaned) return null;
-  const negative = /^\s*-/.test(cleaned) || cleaned.includes('-');
+  if (/[-−]/.test(cleaned)) return null; // prices are never negative
   const numeric = cleaned.replace(/[^\d.,]/g, '');
   if (!numeric) return null;
+  if (currency === 'JPY' && /\.\d/.test(numeric)) return null; // yen has no decimals
   const minor = currency === 'USD' ? parseUsd(numeric) : parseZeroDecimal(numeric);
-  if (minor == null) return null;
-  return negative ? -minor : minor;
+  return minor;
 }
 
 function parseZeroDecimal(numeric: string): number | null {

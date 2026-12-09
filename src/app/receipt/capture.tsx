@@ -74,6 +74,10 @@ export default function CaptureScreen() {
           if (!uri) return;
           void (async () => {
             const imageHash = await hashImage(uri);
+            if (!imageHash) {
+              setMessage(t('receiptHashFailed'));
+              return;
+            }
             const outcome = submitReceipt({
               imageHash,
               imageUri: uri,
@@ -83,6 +87,10 @@ export default function CaptureScreen() {
               totalMinor: parseMoney(total, db.settings.currency),
               warnings,
             });
+            if (outcome.kind === 'unverified') {
+              setMessage(t('receiptHashFailed'));
+              return;
+            }
             if (outcome.kind === 'duplicate') {
               setMessage(t('duplicateReceipt'));
               return;

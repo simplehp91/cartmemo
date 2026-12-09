@@ -36,15 +36,6 @@ export default function SettingsScreen() {
         ]}
       />
       <Text style={{ color: colors.muted }}>{t('currencyNote')}</Text>
-      <Choice
-        value={db.settings.currency}
-        onChange={(currency) => household.setCurrency(currency as CurrencyCode)}
-        options={[
-          { id: 'JPY', label: 'JPY' },
-          { id: 'VND', label: 'VND' },
-          { id: 'USD', label: 'USD' },
-        ]}
-      />
       <Field label={t('householdName')} value={db.settings.householdName} onChangeText={household.setHouseholdName} />
       <Field label={t('memberName')} value={db.settings.memberName} onChangeText={household.setMemberName} />
       <Card>
@@ -70,9 +61,14 @@ export default function SettingsScreen() {
         <Button
           label={t('shareInvite')}
           onPress={() => {
-            const text = household.inviteText();
-            setInvite(text);
-            void shareTextFile('gionho-invite.txt', text, 'text/plain');
+            void household.inviteText().then((text) => {
+              if (!text) {
+                setNote(t('inviteNeedsServer'));
+                return;
+              }
+              setInvite(text);
+              void shareTextFile('gionho-invite.txt', text, 'text/plain');
+            });
           }}
         />
         {invite ? (
@@ -88,7 +84,9 @@ export default function SettingsScreen() {
         />
         <Button
           label={t('joinAction')}
-          onPress={() => setNote(household.joinInvite(joinText) ? t('joinOk') : t('joinFail'))}
+          onPress={() => {
+            void household.joinInvite(joinText).then((ok) => setNote(ok ? t('joinOk') : t('joinFail')));
+          }}
         />
       </Card>
       <Card>

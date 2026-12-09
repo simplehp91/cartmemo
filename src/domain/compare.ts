@@ -34,6 +34,7 @@ export function comparePacks(left: PackDraft, right: PackDraft): CompareResult {
   const leftTax = taxInclusivePrice({ priceMinor: left.priceMinor, basis: left.basis, rate: left.rate });
   const rightTax = taxInclusivePrice({ priceMinor: right.priceMinor, basis: right.basis, rate: right.rate });
   if (left.priceMinor == null || right.priceMinor == null) return { ok: false, reason: 'invalid' };
+  if (![left.packCount, right.packCount].every((n) => Number.isInteger(n) && n >= 1)) return { ok: false, reason: 'invalid' };
   if (!leftTax.basisResolved || !rightTax.basisResolved || leftTax.taxInclusiveMinor == null || rightTax.taxInclusiveMinor == null) {
     return { ok: false, reason: 'unconverted_tax' };
   }
