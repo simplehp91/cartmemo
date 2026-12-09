@@ -128,6 +128,9 @@ appId: com.gionho.app
     id: "receipt-draft"
     index: 0
 - assertVisible: ".*4901234567894.*"
+- scrollUntilVisible:
+    element: ".*新しいお菓子.*"
+    direction: DOWN
 - assertVisible: ".*新しいお菓子.*"
 - takeScreenshot: 06-review-seed-draft
 - tapOn:
