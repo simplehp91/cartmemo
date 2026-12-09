@@ -27,6 +27,7 @@ export function Screen({
   const body = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 120 }]}
     >
       {children}

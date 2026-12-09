@@ -202,6 +202,8 @@ appId: com.gionho.app
 - tapOn:
     id: "pack-b-size"
 - inputText: "100"
+# dragging the page closes the number pad, which otherwise covers the button
+- scroll
 - scrollUntilVisible:
     element:
       id: "compare-button"
