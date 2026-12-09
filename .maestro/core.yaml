@@ -100,6 +100,7 @@ appId: com.gionho.app
     id: "back"
 
 # --- Pilot desk: turn the waiting receipt into a draft with the sample text.
+- waitForAnimationToEnd
 - tapOn:
     id: "tab-settings"
 - scrollUntilVisible:
@@ -107,33 +108,82 @@ appId: com.gionho.app
       id: "pilot-desk"
     direction: DOWN
     centerElement: true
+- waitForAnimationToEnd
 - tapOn:
     id: "pilot-desk"
+- runFlow:
+    when:
+      notVisible:
+        id: "receipt-queue-item"
+    commands:
+      - tapOn:
+          id: "pilot-desk"
+- waitForAnimationToEnd
 - tapOn:
     id: "receipt-queue-item"
-- scrollUntilVisible:
-    element:
-      id: "sample-ocr"
-    direction: DOWN
+- runFlow:
+    when:
+      notVisible:
+        id: "sample-ocr"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "sample-ocr"
+          direction: DOWN
 - tapOn:
     id: "sample-ocr"
 - scrollUntilVisible:
     element:
       id: "mark-ready"
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn:
     id: "mark-ready"
 - tapOn:
     id: "back"
+- waitForAnimationToEnd
 - tapOn:
     id: "back"
+- tapOn:
+    id: "tab-lists"
+# mark-ready worked only if the processing banner is gone and the sample receipt is now a draft
+- runFlow:
+    when:
+      visible:
+        id: "receipt-processing-receipt_processing"
+    commands:
+      - tapOn:
+          id: "tab-settings"
+      - scrollUntilVisible:
+          element:
+            id: "pilot-desk"
+          direction: DOWN
+          centerElement: true
+      - tapOn:
+          id: "pilot-desk"
+      - tapOn:
+          id: "receipt-queue-item"
+      - scrollUntilVisible:
+          element:
+            id: "mark-ready"
+          direction: DOWN
+      - tapOn:
+          id: "mark-ready"
+      - tapOn:
+          id: "back"
+      - tapOn:
+          id: "back"
+      - tapOn:
+          id: "tab-lists"
+- assertNotVisible:
+    id: "receipt-processing-receipt_processing"
+- assertVisible:
+    id: "receipt-draft-receipt_processing"
 
 # --- Review the seeded draft: JAN and the unknown new product are shown.
 - tapOn:
-    id: "tab-lists"
-- tapOn:
-    id: "receipt-draft"
-    index: 0
+    id: "receipt-draft-receipt_draft"
+# --- Review the seeded draft: JAN and the unknown new product are shown.
 - assertVisible: ".*4901234567894.*"
 - scrollUntilVisible:
     element: ".*新しいお菓子.*"
@@ -150,8 +200,7 @@ appId: com.gionho.app
 
 # --- Review the sample receipt, choose the store, SAVE it, and see it in the price book.
 - tapOn:
-    id: "receipt-draft"
-    index: 1
+    id: "receipt-draft-receipt_processing"
 - tapOn:
     id: "branch-branch_aeon"
 - takeScreenshot: 07-review-before-save

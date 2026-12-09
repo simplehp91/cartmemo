@@ -25,8 +25,8 @@ export default function ListsScreen() {
       {receipts.filter((receipt) => receipt.status === 'processing').map((receipt) => (
         <Pressable
           key={receipt.id}
-          testID="receipt-processing"
-          accessibilityLabel={testLabel("receipt-processing")}
+          testID={`receipt-processing-${receipt.id}`}
+          accessibilityLabel={testLabel(`receipt-processing-${receipt.id}`)}
           onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}
         >
           <Card><Meta tone="amber">{t('processingBanner')}</Meta></Card>
@@ -35,8 +35,8 @@ export default function ListsScreen() {
       {receipts.filter((receipt) => receipt.status === 'draft_ready').map((receipt) => (
         <Pressable
           key={receipt.id}
-          testID="receipt-draft"
-          accessibilityLabel={testLabel("receipt-draft")}
+          testID={`receipt-draft-${receipt.id}`}
+          accessibilityLabel={testLabel(`receipt-draft-${receipt.id}`)}
           onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}
         >
           <Card><Meta tone="green">{t('draftBanner')}</Meta></Card>
