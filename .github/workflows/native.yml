@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: native-${{ github.ref }}
+  group: native-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -116,7 +116,13 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: UI smoke
-        run: maestro test --debug-output e2e-artifacts/maestro .maestro
+        run: maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir e2e-artifacts/maestro .maestro
+      - name: Final simulator screenshot and UI tree
+        if: always()
+        run: |
+          mkdir -p e2e-artifacts
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot e2e-artifacts/final-sim.png || true
+          maestro hierarchy > e2e-artifacts/final-hierarchy.json 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -179,7 +185,7 @@ jobs:
             set -euo pipefail
             adb reverse tcp:8081 tcp:8081
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            maestro test --debug-output e2e-artifacts/maestro .maestro
+            maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir e2e-artifacts/maestro .maestro
       - uses: actions/upload-artifact@v4
         if: always()
         with:
