@@ -43,7 +43,7 @@ export default function ListDetailScreen() {
 
   return (
     <Screen
-      footer={
+      overlay={
         undo ? <Snackbar text={undo.text} action={t('undo')} onAction={() => { undo.run(); dismissUndo(); }} /> : undefined
       }
     >
@@ -110,17 +110,17 @@ export default function ListDetailScreen() {
         label={t('capture')}
         onPress={() => router.push({ pathname: '/receipt/capture', params: { listId: list.id } })}
       />
-      <Section title={t('stillNeed')} items={items.filter((item) => !item.checked)} />
-      <Section title={t('bought')} items={items.filter((item) => item.checked)} />
+      <Section id="todo" title={t('stillNeed')} items={items.filter((item) => !item.checked)} />
+      <Section id="bought" title={t('bought')} items={items.filter((item) => item.checked)} />
       {items.length === 0 ? <Text style={{ color: colors.muted }}>{t('emptyItems')}</Text> : null}
     </Screen>
   );
 
-  function Section({ title, items: rows }: { title: string; items: ListItem[] }) {
+  function Section({ id, title, items: rows }: { id: string; title: string; items: ListItem[] }) {
     if (rows.length === 0) return null;
     return (
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.muted }]}>{title}</Text>
+        <Text testID={`section-${id}`} accessibilityLabel={testLabel(`section-${id}`)} style={[styles.sectionTitle, { color: colors.muted }]}>{title}</Text>
         {rows.map((item) => {
           const latest = item.productLineId ? lastObservationPerBranch(db!.observations, item.productLineId)[0] : undefined;
           const branch = latest ? db!.branches.find((row) => row.id === latest.branchId) : undefined;
@@ -135,8 +135,8 @@ export default function ListDetailScreen() {
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: item.checked }}
-                accessibilityLabel={testLabel(`item-check-${item.name}`)}
-                testID={`item-check-${item.name}`}
+                accessibilityLabel={testLabel(`item-check-${itemTestKey(item)}`)}
+                testID={`item-check-${itemTestKey(item)}`}
                 onPress={() => toggleItem(item.id)}
                 hitSlop={6}
                 style={styles.checkHit}
@@ -147,15 +147,15 @@ export default function ListDetailScreen() {
               </Pressable>
               <Pressable
                 style={styles.itemBody}
-                accessibilityLabel={testLabel(`item-open-${item.name}`)}
-                testID={`item-open-${item.name}`}
+                accessibilityLabel={testLabel(`item-open-${itemTestKey(item)}`)}
+                testID={`item-open-${itemTestKey(item)}`}
                 onPress={() => {
                   if (item.productLineId) logPriceView(item.productLineId);
                   router.push({ pathname: '/item/[id]', params: { id: item.id } });
                 }}
               >
-                <Text style={[styles.itemName, { color: colors.ink }]} numberOfLines={2}>{item.name}</Text>
-                <Text style={{ color: colors.muted }} numberOfLines={2}>
+                <Text style={[styles.itemName, { color: colors.ink }]}>{item.name}</Text>
+                <Text style={{ color: colors.muted }}>
                   {[size, branch?.name, latest ? formatDate(latest.observedOn, locale) : null, latest?.pricePostDiscountMinor != null ? formatMoney(latest.pricePostDiscountMinor, latest.currency) : null]
                     .filter(Boolean)
                     .join(' · ')}
@@ -177,6 +177,11 @@ export default function ListDetailScreen() {
   }
 }
 
+/** Stable id for UI tests: sample rows by their fixed id (their name depends on the language), typed rows by name. */
+function itemTestKey(item: ListItem): string {
+  return item.id.startsWith('item_') ? item.id : item.name;
+}
+
 const styles = StyleSheet.create({
   rename: { borderWidth: 1, borderRadius: 12, padding: 10, fontSize: 18 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -186,10 +191,10 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
   item: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingRight: 8 },
-  checkHit: { width: 52, height: 64, alignItems: 'center', justifyContent: 'center' },
+  checkHit: { width: 52, minHeight: 64, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   itemBody: { flex: 1, gap: 3, paddingVertical: 12 },
   itemName: { fontSize: 17, fontWeight: '600', lineHeight: 22 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  deleteHit: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  deleteHit: { width: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

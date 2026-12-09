@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Take a photo of a receipt to record prices.",
+    "NSPhotoLibraryUsageDescription": "Choose a receipt photo to record prices."
+  }
+}

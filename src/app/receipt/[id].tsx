@@ -31,7 +31,7 @@ export default function ReviewScreen() {
     <Screen
       footer={
         receipt.status === 'draft_ready' ? (
-          <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+          <View>
             <Button
               testID="save-receipt"
               label={t('saveSelected')}
@@ -46,7 +46,7 @@ export default function ReviewScreen() {
       }
     >
       <Header title={t('reviewTitle')} back />
-      <Meta tone={receipt.status === 'needs_retake' ? 'chili' : 'green'}>{t(`status_${receipt.status}` as 'status_processing')}</Meta>
+      <Meta testID={`receipt-status-${receipt.status}`} tone={receipt.status === 'needs_retake' ? 'chili' : 'green'}>{t(`status_${receipt.status}` as 'status_processing')}</Meta>
       {receipt.status === 'processing' ? <Text style={{ color: colors.ink, lineHeight: 22 }}>{t('processingBody')}</Text> : null}
       {receipt.status === 'needs_retake' ? (
         <>

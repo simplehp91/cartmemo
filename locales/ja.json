@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "レシートを撮影して価格を記録します。",
+    "NSPhotoLibraryUsageDescription": "レシート写真を選んで価格を記録します。"
+  }
+}

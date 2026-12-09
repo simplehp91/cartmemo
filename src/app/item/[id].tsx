@@ -1,3 +1,4 @@
+import { testLabel } from '@/ui/testLabel';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -57,7 +58,7 @@ export default function ItemScreen() {
       </Text>
       {hits.map(({ branch }) => (
         <Card key={branch.id}>
-          <Text style={[styles.shrink, { color: colors.chili }]}>{t('shrinkTitle')}</Text>
+          <Text testID="shrink-card" accessibilityLabel={testLabel('shrink-card')} style={[styles.shrink, { color: colors.chili }]}>{t('shrinkTitle')}</Text>
           <Text style={{ color: colors.ink, lineHeight: 22 }}>{t('shrinkBody', { branch: branch.name })}</Text>
         </Card>
       ))}

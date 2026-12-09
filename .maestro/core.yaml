@@ -1,6 +1,19 @@
 # End-to-end smoke test. Runs against the demo household (EXPO_PUBLIC_DEMO_SEED=1, set only by CI),
 # so it can check seeded prices, and it creates its own data through the UI for the rest.
+#
+# It is language independent: structure is asserted by test ids; the few text checks use values that
+# the CI passes per language with -e (see scripts/ci/maestro-env.sh). Defaults below are English.
+#   LANG_TAP        language chip to tap at the start ("" = keep the device language)
+#   DEVICE_EXPECT   text that must already be visible when the device language was set to ja/vi ("" = skip)
+#   STORE_AEON / STORE_SEIYU / DATE_OLD / DATE_NEW   localized demo store names and dates
 appId: com.gionho.app
+env:
+  LANG_TAP: ""
+  DEVICE_EXPECT: ""
+  STORE_AEON: "AEON Shibuya"
+  STORE_SEIYU: "Seiyu Sangenjaya"
+  DATE_OLD: "2026-12-01"
+  DATE_NEW: "2026-12-06"
 ---
 - launchApp:
     clearState: true
@@ -8,9 +21,36 @@ appId: com.gionho.app
     visible:
       id: "open-week-list"
     timeout: 120000
+# The default language must follow the device language (set on the simulator for ja/vi cells).
+- runFlow:
+    when:
+      true: ${DEVICE_EXPECT != ''}
+    commands:
+      - assertVisible: ".*${DEVICE_EXPECT}.*"
+# Otherwise pick the language in Settings (also exercises re-translation of the sample data).
+- runFlow:
+    when:
+      true: ${LANG_TAP != ''}
+    commands:
+      - tapOn:
+          id: "tab-settings"
+          retryTapIfNoChange: true
+      - scrollUntilVisible:
+          element: "${LANG_TAP}"
+          direction: UP
+      - tapOn: "${LANG_TAP}"
+      - tapOn:
+          id: "tab-lists"
+          retryTapIfNoChange: true
+      - extendedWaitUntil:
+          visible:
+            id: "open-week-list"
+          timeout: 30000
 - takeScreenshot: 01-lists
-- assertVisible: ".*The first household is sample data for the Japan pilot.*"
-- assertVisible: ".*This pack may have gotten smaller.*"
+- assertVisible:
+    id: "sample-note"
+- assertVisible:
+    id: "list-shrink-list_week"
 
 # --- Add an item, tick it, undo the tick (ASCII name: Maestro cannot type Japanese on Android).
 - tapOn:
@@ -30,7 +70,8 @@ appId: com.gionho.app
 # Newly added: it is under "Still to buy", i.e. above the "Bought" section.
 - assertVisible:
     id: "item-check-Banana"
-    above: "Bought"
+    above:
+      id: "section-bought"
 - tapOn:
     id: "item-check-Banana"
 - assertVisible:
@@ -38,26 +79,29 @@ appId: com.gionho.app
 # Ticked: the item moved below the "Bought" header.
 - assertVisible:
     id: "item-check-Banana"
-    below: "Bought"
+    below:
+      id: "section-bought"
 - tapOn:
     id: "undo-action"
 # Undone: back under "Still to buy".
 - assertVisible:
     id: "item-check-Banana"
-    above: "Bought"
+    above:
+      id: "section-bought"
 - takeScreenshot: 02-list-after-undo
 
 # --- Shrinkflation card on the chips item.
 - scrollUntilVisible:
     element:
-      id: "item-open-ポテトチップス"
+      id: "item-open-item_chips"
     direction: UP
 - tapOn:
-    id: "item-open-ポテトチップス"
+    id: "item-open-item_chips"
     retryTapIfNoChange: true
-- assertVisible: ".*This pack may have gotten smaller.*"
+- assertVisible:
+    id: "shrink-card"
 - assertVisible: ".*¥158.*"
-- assertVisible: ".*イオン渋谷店.*"
+- assertVisible: ".*${STORE_AEON}.*"
 - takeScreenshot: 03-shrinkflation
 - tapOn:
     id: "back"
@@ -66,10 +110,10 @@ appId: com.gionho.app
 # --- Price memory at two stores for milk (before any receipt is saved).
 - scrollUntilVisible:
     element:
-      id: "item-open-牛乳"
+      id: "item-open-item_milk"
     direction: UP
 - tapOn:
-    id: "item-open-牛乳"
+    id: "item-open-item_milk"
     retryTapIfNoChange: true
 # a tap can be swallowed on iOS; retry once if the price screen did not open
 - runFlow:
@@ -78,13 +122,13 @@ appId: com.gionho.app
         id: "price-screen"
     commands:
       - tapOn:
-          id: "item-open-牛乳"
+          id: "item-open-item_milk"
           retryTapIfNoChange: true
 - assertVisible: ".*¥218.*"
 - assertVisible: ".*¥248.*"
-- assertVisible: ".*西友三軒茶屋店.*"
-- assertVisible: ".*イオン渋谷店.*"
-- assertVisible: ".*2026-12-01.*"
+- assertVisible: ".*${STORE_SEIYU}.*"
+- assertVisible: ".*${STORE_AEON}.*"
+- assertVisible: ".*${DATE_OLD}.*"
 - takeScreenshot: 04-prices-two-stores
 - tapOn:
     id: "back"
@@ -240,7 +284,8 @@ appId: com.gionho.app
     id: "save-receipt"
     retryTapIfNoChange: true
 # the status badge at the top turns to "Saved"; the "Saved N lines" notice sits lower in the page
-- assertVisible: "Saved"
+- assertVisible:
+    id: "receipt-status-confirmed"
 - takeScreenshot: 08-receipt-saved
 - tapOn:
     id: "back"
@@ -260,10 +305,10 @@ appId: com.gionho.app
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
-      id: "item-open-牛乳"
+      id: "item-open-item_milk"
     direction: UP
 - tapOn:
-    id: "item-open-牛乳"
+    id: "item-open-item_milk"
     retryTapIfNoChange: true
 # a tap can be swallowed on iOS; retry once if the price screen did not open
 - runFlow:
@@ -272,12 +317,12 @@ appId: com.gionho.app
         id: "price-screen"
     commands:
       - tapOn:
-          id: "item-open-牛乳"
+          id: "item-open-item_milk"
           retryTapIfNoChange: true
 # The aeon price now carries the receipt date, the seiyu price is untouched.
-- assertVisible: ".*2026-12-06.*"
+- assertVisible: ".*${DATE_NEW}.*"
 - assertVisible: ".*¥218.*"
-- assertNotVisible: ".*2026-12-01.*"
+- assertNotVisible: ".*${DATE_OLD}.*"
 - takeScreenshot: 09-prices-after-receipt
 - tapOn:
     id: "back"
@@ -331,10 +376,11 @@ appId: com.gionho.app
 - tapOn:
     id: "compare-button"
     retryTapIfNoChange: true
-- assertVisible: ".*A is cheaper.*"
+- assertVisible:
+    id: "compare-cheaper-left"
 - takeScreenshot: 10-compare
 
-# --- Language switch round trip.
+# --- Language switch round trip: every screen follows, including the sample data.
 - tapOn:
     id: "tab-settings"
     retryTapIfNoChange: true
@@ -344,8 +390,36 @@ appId: com.gionho.app
 - tapOn: "日本語"
 - assertVisible: ".*設定.*"
 - takeScreenshot: 11-lang-ja
+- tapOn:
+    id: "tab-lists"
+    retryTapIfNoChange: true
+- assertVisible: ".*今週の買い物.*"
+- takeScreenshot: 12-lists-ja
+- tapOn:
+    id: "tab-settings"
+    retryTapIfNoChange: true
+- scrollUntilVisible:
+    element: "Tiếng Việt"
+    direction: UP
 - tapOn: "Tiếng Việt"
 - assertVisible: ".*Cài đặt.*"
-- takeScreenshot: 12-lang-vi
+- takeScreenshot: 13-lang-vi
+- tapOn:
+    id: "tab-lists"
+    retryTapIfNoChange: true
+- assertVisible: ".*Mua sắm tuần này.*"
+- takeScreenshot: 14-lists-vi
+- tapOn:
+    id: "tab-settings"
+    retryTapIfNoChange: true
+- scrollUntilVisible:
+    element: "English"
+    direction: UP
 - tapOn: "English"
 - assertVisible: ".*Settings.*"
+- takeScreenshot: 15-lang-en
+- tapOn:
+    id: "tab-lists"
+    retryTapIfNoChange: true
+- assertVisible: ".*This week's shopping.*"
+- takeScreenshot: 16-lists-en

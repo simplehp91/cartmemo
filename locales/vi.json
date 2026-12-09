@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Chụp ảnh hóa đơn để ghi lại giá.",
+    "NSPhotoLibraryUsageDescription": "Chọn ảnh hóa đơn để ghi lại giá."
+  }
+}

@@ -12,7 +12,8 @@
     }
   },
   "exclude": [
-    "scripts"
+    "scripts",
+    "src/i18n/literals.test.ts"
   ],
   "include": [
     "**/*.ts",

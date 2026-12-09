@@ -1,3 +1,4 @@
+import { DEFAULT_HOUSEHOLD_NAME, DEFAULT_MEMBER_NAME, DEMO_NAMES, DEMO_SIZE_LABELS } from '@/data/localeData';
 import { createId } from '@/domain/ids';
 import { jstCalendarDate } from '@/domain/dates';
 import { applyMatches } from '@/domain/match';
@@ -29,8 +30,8 @@ export function createEmptyDatabase(input: {
     version: 1,
     settings: {
       householdId: input.householdId ?? createId(),
-      householdName: input.locale === 'ja' ? 'うち' : input.locale === 'vi' ? 'Nhà mình' : 'Our home',
-      memberName: input.locale === 'ja' ? '自分' : input.locale === 'vi' ? 'Mình' : 'Me',
+      householdName: DEFAULT_HOUSEHOLD_NAME[input.locale],
+      memberName: DEFAULT_MEMBER_NAME[input.locale],
       deviceId: input.deviceId ?? createId(),
       pseudonymousId: input.pseudonymousId ?? createId(),
       locale: input.locale,
@@ -79,19 +80,19 @@ export function createDemoDatabase(input: {
 }): Database {
   const now = input.now;
   const db = createEmptyDatabase(input);
-  db.settings.householdName = 'うち';
+  const n = (id: string) => DEMO_NAMES[id]![input.locale];
 
-  const aeon: Chain = { id: 'chain_aeon', name: 'イオン', updatedAt: now, deletedAt: null };
-  const seiyu: Chain = { id: 'chain_seiyu', name: '西友', updatedAt: now, deletedAt: null };
-  const aeonBranch: Branch = { id: 'branch_aeon', chainId: aeon.id, name: 'イオン渋谷店', updatedAt: now, deletedAt: null };
-  const seiyuBranch: Branch = { id: 'branch_seiyu', chainId: seiyu.id, name: '西友三軒茶屋店', updatedAt: now, deletedAt: null };
+  const aeon: Chain = { id: 'chain_aeon', name: n('chain_aeon'), updatedAt: now, deletedAt: null };
+  const seiyu: Chain = { id: 'chain_seiyu', name: n('chain_seiyu'), updatedAt: now, deletedAt: null };
+  const aeonBranch: Branch = { id: 'branch_aeon', chainId: aeon.id, name: n('branch_aeon'), updatedAt: now, deletedAt: null };
+  const seiyuBranch: Branch = { id: 'branch_seiyu', chainId: seiyu.id, name: n('branch_seiyu'), updatedAt: now, deletedAt: null };
   db.chains = [aeon, seiyu];
   db.branches = [aeonBranch, seiyuBranch];
 
-  const milk: ProductLine = line('pl_milk', '牛乳', '4901234567894', 'dairy', now);
-  const eggs: ProductLine = line('pl_eggs', '卵', null, 'dairy', now);
-  const chips: ProductLine = line('pl_chips', 'ポテトチップス', null, 'pantry', now);
-  const bread: ProductLine = line('pl_bread', '食パン', null, 'bakery', now);
+  const milk: ProductLine = line('pl_milk', n('pl_milk'), '4901234567894', 'dairy', now);
+  const eggs: ProductLine = line('pl_eggs', n('pl_eggs'), null, 'dairy', now);
+  const chips: ProductLine = line('pl_chips', n('pl_chips'), null, 'pantry', now);
+  const bread: ProductLine = line('pl_bread', n('pl_bread'), null, 'bakery', now);
   db.productLines = [milk, eggs, chips, bread];
   const alias: Alias = {
     id: 'alias_milk_aeon',
@@ -106,7 +107,7 @@ export function createDemoDatabase(input: {
 
   const list: ShoppingList = {
     id: 'list_week',
-    name: '今週の買い物',
+    name: n('list_week'),
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
@@ -114,7 +115,7 @@ export function createDemoDatabase(input: {
   db.lists = [list];
   db.items = [
     listItem('item_milk', list.id, milk, '1000ml', false, now),
-    listItem('item_eggs', list.id, eggs, '10個', false, now),
+    listItem('item_eggs', list.id, eggs, DEMO_SIZE_LABELS.item_eggs![input.locale], false, now),
     listItem('item_chips', list.id, chips, '85g', false, now),
     listItem('item_bread', list.id, bread, '', true, now),
   ];

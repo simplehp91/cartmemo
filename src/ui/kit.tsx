@@ -11,34 +11,46 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors, type Palette } from '@/ui/theme';
+import { MAX_CONTENT_WIDTH, useKeyboardVisible, useLayout } from './layout';
 import { testLabel } from './testLabel';
 
 export function Screen({
   children,
   footer,
+  overlay,
   scroll = true,
 }: {
   children: ReactNode;
+  /** Pinned below the scroll area. Hidden while the keyboard is open so it never covers or squeezes inputs. */
   footer?: ReactNode;
+  /** Floats above the content (undo bar). Always shown. */
+  overlay?: ReactNode;
   scroll?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  const keyboardVisible = useKeyboardVisible();
+  const column = { width: '100%' as const, maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' as const, paddingHorizontal: layout.gutter };
   const body = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 120 }]}
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={[styles.scroll, column, { paddingBottom: insets.bottom + 120 }]}
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.scroll, { flex: 1, paddingBottom: insets.bottom + 24 }]}>{children}</View>
+    <View style={[styles.scroll, column, { flex: 1, paddingBottom: insets.bottom + 24 }]}>{children}</View>
   );
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
       {body}
-      {footer}
+      {footer && !keyboardVisible ? (
+        <View style={[column, { paddingBottom: Math.max(insets.bottom, 12), paddingTop: 8 }]}>{footer}</View>
+      ) : null}
+      {overlay}
     </View>
   );
 }
@@ -61,7 +73,7 @@ export function Header({ title, back = false, right, testID }: { title: string; 
       ) : (
         <View style={styles.back} />
       )}
-      <Text testID={testID} accessibilityLabel={testLabel(testID)} style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
+      <Text testID={testID} accessibilityLabel={testLabel(testID)} accessibilityRole="header" style={[styles.title, { color: colors.ink }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
         {title}
       </Text>
       <View style={styles.headerRight}>{right}</View>
@@ -177,23 +189,25 @@ export function Card({ children }: { children: ReactNode }) {
   return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }]}>{children}</View>;
 }
 
-export function Meta({ children, tone = 'muted' }: { children: string; tone?: 'muted' | 'chili' | 'green' | 'amber' }) {
+export function Meta({ children, tone = 'muted', testID }: { children: string; tone?: 'muted' | 'chili' | 'green' | 'amber'; testID?: string }) {
   const colors = useColors();
   const color = tone === 'chili' ? colors.chili : tone === 'green' ? colors.green : tone === 'amber' ? colors.amber : colors.muted;
   const background = tone === 'chili' ? colors.chiliSoft : tone === 'green' ? colors.greenSoft : tone === 'amber' ? colors.amberSoft : 'transparent';
   return (
-    <Text style={[styles.meta, { color, backgroundColor: background }]}>{children}</Text>
+    <Text testID={testID} accessibilityLabel={testLabel(testID)} style={[styles.meta, { color, backgroundColor: background }]}>{children}</Text>
   );
 }
 
 export function Snackbar({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
   const colors = useColors();
   return (
-    <View style={[styles.snack, { backgroundColor: colors.ink }]}>
-      <Text style={[styles.snackText, { color: colors.bg }]}>{text}</Text>
-      <Pressable testID="undo-action" accessibilityLabel={testLabel("undo-action")} onPress={onAction} hitSlop={8}>
-        <Text style={[styles.snackAction, { color: colors.green }]}>{action}</Text>
-      </Pressable>
+    <View pointerEvents="box-none" style={styles.snackWrap}>
+      <View style={[styles.snack, { backgroundColor: colors.ink }]}>
+        <Text style={[styles.snackText, { color: colors.bg }]}>{text}</Text>
+        <Pressable testID="undo-action" accessibilityLabel={testLabel("undo-action")} onPress={onAction} hitSlop={8} style={styles.snackHit}>
+          <Text style={[styles.snackAction, { color: colors.green }]}>{action}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -256,7 +270,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { paddingHorizontal: 20, paddingTop: 8, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 8 },
-  back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   backLabel: { fontSize: 22, fontWeight: '600' },
   title: { flex: 1, fontSize: 28, fontWeight: '700', letterSpacing: -0.4 },
   headerRight: { minWidth: 36, alignItems: 'flex-end' },
@@ -282,11 +296,11 @@ const styles = StyleSheet.create({
   choice: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   card: { borderWidth: 1, borderRadius: 18, padding: 14, gap: 8 },
   meta: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '700' },
+  snackWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', paddingHorizontal: 16 },
+  snackHit: { minHeight: 36, justifyContent: 'center' },
   snack: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 24,
+    width: '100%',
+    maxWidth: 560,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,

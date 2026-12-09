@@ -1,5 +1,8 @@
-# Native smoke tests. macOS minutes on a private repo are billed at 10x,
-# so the iOS job is one simulator, one Debug build, and no signing.
+# Native smoke tests. The app is built once per platform (JS comes from Metro at run time, so the same
+# binary serves every device), then the Maestro core flow runs on a matrix of devices and languages:
+#   iOS:     iPhone 17 (en), iPhone SE (ja, device language), iPad (ja), iPhone SE + large text (vi, non-gating)
+#   Android: default phone (en), 360dp Nexus 5 (ja), Pixel C tablet (ja), Nexus 5 + font 1.5 (vi, non-gating)
+# Screenshots are uploaded per cell as ios-<cell> / android-<cell>.
 name: native
 
 on:
@@ -25,7 +28,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  ios:
+  ios-build:
     runs-on: macos-26
     timeout-minutes: 50
     steps:
@@ -40,49 +43,20 @@ jobs:
       - name: Install pods
         run: pod install
         working-directory: ios
-      - name: Boot one simulator
-        id: sim
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json, subprocess
-          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
-          devices = json.loads(raw)["devices"]
-          chosen = None
-          for runtime, rows in devices.items():
-              for row in rows:
-                  if row.get("isAvailable") and row.get("name") == "iPhone 17":
-                      chosen = row["udid"]
-          if not chosen:
-              for runtime, rows in devices.items():
-                  for row in rows:
-                      if row.get("isAvailable") and "iPhone" in row.get("name", ""):
-                          chosen = row["udid"]
-                          break
-                  if chosen:
-                      break
-          if not chosen:
-              raise SystemExit("No iPhone simulator is available")
-          open("/tmp/sim-udid", "w").write(chosen)
-          print(chosen)
-          PY
-          UDID=$(cat /tmp/sim-udid)
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
       - name: Build Debug simulator app
         run: |
           set -euo pipefail
           mkdir -p e2e-artifacts
+          UDID=$(python3 scripts/ci/pick-sim.py '^iPhone 17$|^iPhone')
           WS=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
-          echo "workspace=$WS scheme=$SCHEME"
+          echo "workspace=$WS scheme=$SCHEME sim=$UDID"
           xcodebuild \
             -workspace "$WS" \
             -scheme "$SCHEME" \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -90,14 +64,88 @@ jobs:
           echo "xcodebuild exit code: $RC"
           tail -n 40 e2e-artifacts/xcodebuild.log | cut -c1-300
           grep -n -E "error:|BUILD (SUCCEEDED|FAILED)" e2e-artifacts/xcodebuild.log | cut -c1-300 | head -30 || true
-          ls ios/build/Build/Products/Debug-iphonesimulator | head -20
           test "$RC" -eq 0
-      - name: Install app
+      - name: Pack the app and show the supported orientations
         run: |
           set -euo pipefail
           APP=$(find ios/build/Build/Products/Debug-iphonesimulator -maxdepth 1 -type d -name '*.app' | head -1)
           test -n "$APP"
-          echo "app=$APP"
+          /usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" -c "Print :UISupportedInterfaceOrientations" -c "Print :UISupportedInterfaceOrientations~ipad" "$APP/Info.plist" || true
+          tar -C "$(dirname "$APP")" -czf ios-app.tar.gz "$(basename "$APP")"
+          ls -la ios-app.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-app
+          retention-days: 2
+          compression-level: 0
+          path: ios-app.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-build-log
+          retention-days: 3
+          if-no-files-found: ignore
+          path: e2e-artifacts/xcodebuild.log
+
+  ios:
+    needs: ios-build
+    name: ios-${{ matrix.cell }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    continue-on-error: ${{ matrix.experimental == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cell: iphone17-en
+            sim: '^iPhone 17$|^iPhone 1[67]$|^iPhone'
+            lang: en
+          - cell: se-ja
+            sim: '^iPhone SE'
+            lang: ja
+          - cell: ipad-ja
+            sim: '^iPad (Air 11|Pro 11|\()|^iPad'
+            lang: ja
+          - cell: se-vi-bigtext
+            sim: '^iPhone SE'
+            lang: vi
+            text_size: accessibility-medium
+            experimental: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-app
+      - name: Boot the simulator in the cell's language
+        id: sim
+        run: |
+          set -euo pipefail
+          mkdir -p e2e-artifacts
+          UDID=$(python3 scripts/ci/pick-sim.py '${{ matrix.sim }}')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          if [ "${{ matrix.lang }}" != "en" ]; then
+            case "${{ matrix.lang }}" in ja) LOC=ja_JP ;; vi) LOC=vi_VN ;; esac
+            xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array "${{ matrix.lang }}"
+            xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string "$LOC"
+            xcrun simctl shutdown "$UDID"
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b
+          fi
+          if [ -n "${{ matrix.text_size }}" ]; then xcrun simctl ui "$UDID" content_size "${{ matrix.text_size }}"; fi
+          xcrun simctl list devices | grep "$UDID" || true
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Install app
+        run: |
+          set -euo pipefail
+          mkdir -p app && tar -xzf ios-app.tar.gz -C app
+          APP=$(find app -maxdepth 1 -type d -name '*.app' | head -1)
+          test -n "$APP"
           xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP"
       - name: Start Metro
         run: |
@@ -118,7 +166,12 @@ jobs:
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: UI smoke
-        run: maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir e2e-artifacts/maestro .maestro
+        run: |
+          set -euo pipefail
+          mapfile -t KV < <(bash scripts/ci/maestro-env.sh "${{ matrix.lang }}" device)
+          ARGS=()
+          for kv in "${KV[@]}"; do ARGS+=(-e "$kv"); done
+          maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir e2e-artifacts/maestro "${ARGS[@]}" .maestro/core.yaml
       - name: Final simulator screenshot and UI tree
         if: always()
         run: |
@@ -128,23 +181,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-smoke
+          name: ios-${{ matrix.cell }}
           retention-days: 7
           if-no-files-found: warn
           path: |
             e2e-artifacts/**
 
-  android:
+  android-build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Free disk space and enable KVM
+      - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules/.cache || true
           df -h /
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -168,11 +218,60 @@ jobs:
         timeout-minutes: 25
         working-directory: android
         run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --console=plain
-      - name: Keep the APK, drop build intermediates
+      - name: Show the manifest screen and orientation settings
         run: |
-          mkdir -p /tmp/apk && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/apk/
-          rm -rf android/app/.cxx android/app/build/intermediates android/app/build/tmp ~/.gradle/caches ~/.gradle/daemon || true
-          df -h /
+          grep -n -E "screenOrientation|supportsScreens|windowSoftInputMode|resizeableActivity" android/app/src/main/AndroidManifest.xml || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          retention-days: 2
+          compression-level: 0
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  android:
+    needs: android-build
+    name: android-${{ matrix.cell }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: ${{ matrix.experimental == true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cell: phone-en
+            profile: pixel_6
+            lang: en
+          - cell: small-ja
+            profile: Nexus 5
+            lang: ja
+          - cell: tablet-ja
+            profile: pixel_c
+            lang: ja
+          - cell: small-vi-bigfont
+            profile: Nexus 5
+            lang: vi
+            font_scale: '1.5'
+            experimental: true
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: /tmp/apk
       - name: Start Metro
         run: |
           set -euo pipefail
@@ -182,7 +281,7 @@ jobs:
             curl -sf http://127.0.0.1:8081/status && break
             sleep 2
           done
-          curl -sf http://127.0.0.1:8081/status || { echo "Metro did not start" >&2; exit 1; }
+          curl -sf http://127.0.0.1:8081/status || { echo "Metro did not start" >&2; tail -n 80 e2e-artifacts/metro.log >&2; exit 1; }
           # Warm the JS bundle so the first launch does not sit on "Bundling 19%".
           URL=$(curl -sf -H "expo-platform: android" -H "Accept: application/expo+json" http://127.0.0.1:8081/ | grep -o '"url":"[^"]*bundle[^"]*"' | head -1 | cut -d'"' -f4 || true)
           echo "bundle url: $URL"
@@ -193,20 +292,20 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Emulator smoke
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+          FONT_SCALE: ${{ matrix.font_scale }}
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
+          profile: ${{ matrix.profile }}
           disable-animations: true
-          script: |
-            set -euo pipefail
-            adb reverse tcp:8081 tcp:8081
-            adb install -r /tmp/apk/app-debug.apk
-            maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir e2e-artifacts/maestro .maestro
+          script: bash scripts/ci/android-run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-smoke
+          name: android-${{ matrix.cell }}
           retention-days: 7
           if-no-files-found: warn
           path: e2e-artifacts/**

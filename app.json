@@ -3,7 +3,7 @@
     "name": "GiỏNhớ",
     "slug": "gionho",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "gionho",
     "userInterfaceStyle": "automatic",
@@ -11,8 +11,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.gionho.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "レシートを撮影して価格を記録します。",
-        "NSPhotoLibraryUsageDescription": "レシート写真を選んで価格を記録します。"
+        "NSCameraUsageDescription": "Take a photo of a receipt to record prices.",
+        "NSPhotoLibraryUsageDescription": "Choose a receipt photo to record prices.",
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -24,7 +25,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "output": "single",
@@ -47,14 +51,19 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "レシート写真を選んで価格を記録します。",
-          "cameraPermission": "レシートを撮影して価格を記録します。"
+          "photosPermission": "Choose a receipt photo to record prices.",
+          "cameraPermission": "Take a photo of a receipt to record prices."
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "ja": "./locales/ja.json",
+      "vi": "./locales/vi.json"
     }
   }
 }

@@ -1,3 +1,4 @@
+import { testLabel } from '@/ui/testLabel';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { comparePacks } from '@/domain/compare';
@@ -150,7 +151,7 @@ function CompareResult({
   const template = result.basisLabel === '100g' ? 'per100g' : result.basisLabel === '100ml' ? 'per100ml' : 'perPiece';
   return (
     <Card>
-      <Text style={[styles.headline, { color: colors.green }]}>{headline}</Text>
+      <Text testID={`compare-cheaper-${result.cheaper}`} accessibilityLabel={testLabel(`compare-cheaper-${result.cheaper}`)} style={[styles.headline, { color: colors.green }]}>{headline}</Text>
       <Text style={[styles.unit, { color: colors.ink }]}>
         {t('packA')} {t(template, { price: formatUnitAmount(result.left, currency) })}
       </Text>

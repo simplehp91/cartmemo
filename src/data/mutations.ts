@@ -1,3 +1,4 @@
+import { relocalizeDefaults } from '@/data/localeData';
 import { guessCategory } from '@/domain/category';
 import { findActiveReceiptByHash } from '@/domain/capture';
 import { hoursBetween, jstCalendarDate } from '@/domain/dates';
@@ -597,7 +598,10 @@ export function updateSettings(
   const next = clone(db);
   const { currency: _ignored, ...allowed } = patch; // the pilot prices everything in yen
   void _ignored;
+  const previousLocale = next.settings.locale;
   next.settings = { ...next.settings, ...allowed, currency: PILOT_CURRENCY, updatedAt: now };
+  // Default and sample names follow the language; names the user typed stay as they are.
+  if (patch.locale && patch.locale !== previousLocale) relocalizeDefaults(next, previousLocale, patch.locale);
   return next;
 }
 

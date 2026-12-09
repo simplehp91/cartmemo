@@ -533,7 +533,8 @@ const vi: Record<MessageKey, string> = {
   rateNone: 'Không có thuế suất',
 };
 
-const dictionaries: Record<LocaleCode, Record<MessageKey, string>> = { ja, en, vi };
+export const dictionaries: Record<LocaleCode, Record<MessageKey, string>> = { ja, en, vi };
+export const LOCALES: LocaleCode[] = ["ja", "en", "vi"];
 
 export function translate(locale: LocaleCode, key: MessageKey, vars?: Record<string, string | number>): string {
   const template = dictionaries[locale][key];

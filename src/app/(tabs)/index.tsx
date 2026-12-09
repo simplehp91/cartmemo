@@ -20,7 +20,7 @@ export default function ListsScreen() {
     <Screen>
       <Header title="GiỏNhớ" />
       <Text style={[styles.sub, { color: colors.muted }]}>{db.settings.householdName}</Text>
-      {process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? <Text style={[styles.note, { color: colors.muted }]}>{t('sampleNote')}</Text> : null}
+      {process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? <Text testID="sample-note" accessibilityLabel={testLabel('sample-note')} style={[styles.note, { color: colors.muted }]}>{t('sampleNote')}</Text> : null}
       {loadNotice ? <Text style={[styles.note, { color: colors.chili }]}>{t('dataRecovered')}</Text> : null}
       {receipts.filter((receipt) => receipt.status === 'processing').map((receipt) => (
         <Pressable
@@ -79,7 +79,7 @@ export default function ListsScreen() {
               <Text style={[styles.listName, { color: colors.ink }]}>{list.name}</Text>
               <View style={styles.row}>
                 <Text style={{ color: colors.muted }}>{t('uncheckedCount', { count: left })}</Text>
-                {shrunk ? <Meta tone="chili">{t('shrinkTitle')}</Meta> : null}
+                {shrunk ? <Meta tone="chili" testID={`list-shrink-${list.id}`}>{t('shrinkTitle')}</Meta> : null}
               </View>
             </Card>
           </Pressable>
@@ -93,5 +93,5 @@ const styles = StyleSheet.create({
   sub: { fontSize: 16, marginTop: -8 },
   note: { fontSize: 13, lineHeight: 18 },
   listName: { fontSize: 20, fontWeight: '700' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
 });
