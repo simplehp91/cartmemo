@@ -26,7 +26,7 @@ jobs:
       - run: npm test
 
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           chosen = None
           for runtime, rows in devices.items():
               for row in rows:
-                  if row.get("isAvailable") and row.get("name") == "iPhone 16":
+                  if row.get("isAvailable") and row.get("name") == "iPhone 17":
                       chosen = row["udid"]
           if not chosen:
               for runtime, rows in devices.items():
