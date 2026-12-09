@@ -3,86 +3,123 @@ appId: com.gionho.app
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "open-week-list"
+    visible:
+      id: "open-week-list"
     timeout: 120000
 - takeScreenshot: 01-lists
 - assertVisible: "The first household is sample data for the Japan pilot."
 - assertVisible: "This pack may have gotten smaller"
-- tapOn: "open-week-list"
-- tapOn: "add-item-input"
+- tapOn:
+    id: "open-week-list"
+- tapOn:
+    id: "add-item-input"
 - inputText: "バナナ"
 - hideKeyboard
-- tapOn: "add-item-button"
+- tapOn:
+    id: "add-item-button"
 - assertVisible: "バナナ"
-- tapOn: "item-check-バナナ"
-- assertVisible: "undo-action"
-- tapOn: "undo-action"
+- tapOn:
+    id: "item-check-バナナ"
+- assertVisible:
+    id: "undo-action"
+- tapOn:
+    id: "undo-action"
 - assertVisible: "バナナ"
 - takeScreenshot: 02-list
-- tapOn: "item-open-ポテトチップス"
+- tapOn:
+    id: "item-open-ポテトチップス"
 - assertVisible: "This pack may have gotten smaller"
 - assertVisible: "¥158"
 - assertVisible: "イオン渋谷店"
 - takeScreenshot: 03-shrinkflation
-- tapOn: "back"
-- tapOn: "item-open-牛乳"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "item-open-牛乳"
 - assertVisible: "¥218"
 - assertVisible: "¥248"
 - assertVisible: "西友三軒茶屋店"
 - assertVisible: "イオン渋谷店"
 - takeScreenshot: 04-prices
-- tapOn: "back"
-- tapOn: "capture-receipt"
-- assertVisible: "take-photo"
-- assertVisible: "pick-photo"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "capture-receipt"
+- assertVisible:
+    id: "take-photo"
+- assertVisible:
+    id: "pick-photo"
 - takeScreenshot: 05-capture
-- tapOn: "back"
-- tapOn: "tab-lists"
-- tapOn: "receipt-draft"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "tab-lists"
+- tapOn:
+    id: "receipt-draft"
 - assertVisible: "4901234567894"
 - assertVisible: "新しいお菓子"
 - takeScreenshot: 06-review
-- tapOn: "back"
-- tapOn: "tab-compare"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "tab-compare"
 - scrollUntilVisible:
-    element: "pack-a-price"
+    element:
+      id: "pack-a-price"
     direction: DOWN
-- tapOn: "pack-a-price"
+- tapOn:
+    id: "pack-a-price"
 - inputText: "200"
-- tapOn: "pack-a-size"
+- tapOn:
+    id: "pack-a-size"
 - inputText: "100"
 - scrollUntilVisible:
-    element: "pack-b-price"
+    element:
+      id: "pack-b-price"
     direction: DOWN
-- tapOn: "pack-b-price"
+- tapOn:
+    id: "pack-b-price"
 - inputText: "300"
-- tapOn: "pack-b-size"
+- tapOn:
+    id: "pack-b-size"
 - inputText: "100"
 - hideKeyboard
 - scrollUntilVisible:
-    element: "compare-button"
+    element:
+      id: "compare-button"
     direction: DOWN
-- tapOn: "compare-button"
+- tapOn:
+    id: "compare-button"
 - assertVisible: "A is cheaper"
 - takeScreenshot: 07-compare
-- tapOn: "tab-settings"
+- tapOn:
+    id: "tab-settings"
 - scrollUntilVisible:
-    element: "pilot-desk"
+    element:
+      id: "pilot-desk"
     direction: DOWN
-- tapOn: "pilot-desk"
-- tapOn: "receipt-queue-item"
+- tapOn:
+    id: "pilot-desk"
+- tapOn:
+    id: "receipt-queue-item"
 - scrollUntilVisible:
-    element: "sample-ocr"
+    element:
+      id: "sample-ocr"
     direction: DOWN
-- tapOn: "sample-ocr"
+- tapOn:
+    id: "sample-ocr"
 - assertVisible: "牛乳"
 - scrollUntilVisible:
-    element: "mark-ready"
+    element:
+      id: "mark-ready"
     direction: DOWN
-- tapOn: "mark-ready"
+- tapOn:
+    id: "mark-ready"
 - takeScreenshot: 08-receipt-sample
-- tapOn: "back"
-- tapOn: "back"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "back"
 - tapOn: "日本語"
 - assertVisible: "設定"
 - takeScreenshot: 09-lang-ja
