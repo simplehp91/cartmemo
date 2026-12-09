@@ -1,3 +1,5 @@
+# End-to-end smoke test. Runs against the demo household (EXPO_PUBLIC_DEMO_SEED=1, set only by CI),
+# so it can check seeded prices, and it creates its own data through the UI for the rest.
 appId: com.gionho.app
 ---
 - launchApp:
@@ -7,8 +9,10 @@ appId: com.gionho.app
       id: "open-week-list"
     timeout: 120000
 - takeScreenshot: 01-lists
-- assertVisible: ".*The first household is sample data for the Japan pilot..*"
+- assertVisible: ".*The first household is sample data for the Japan pilot.*"
 - assertVisible: ".*This pack may have gotten smaller.*"
+
+# --- Add an item, tick it, undo the tick (ASCII name: Maestro cannot type Japanese on Android).
 - tapOn:
     id: "open-week-list"
 - tapOn:
@@ -20,15 +24,27 @@ appId: com.gionho.app
     element:
       id: "item-check-Banana"
     direction: DOWN
+# Newly added: it is under "Still to buy", i.e. above the "Bought" section.
+- assertVisible:
+    id: "item-check-Banana"
+    above: "Bought"
 - tapOn:
     id: "item-check-Banana"
 - assertVisible:
     id: "undo-action"
-- tapOn:
-    id: "undo-action"
+# Ticked: the item moved below the "Bought" header.
 - assertVisible:
     id: "item-check-Banana"
-- takeScreenshot: 02-list
+    below: "Bought"
+- tapOn:
+    id: "undo-action"
+# Undone: back under "Still to buy".
+- assertVisible:
+    id: "item-check-Banana"
+    above: "Bought"
+- takeScreenshot: 02-list-after-undo
+
+# --- Shrinkflation card on the chips item.
 - scrollUntilVisible:
     element:
       id: "item-open-ポテトチップス"
@@ -41,6 +57,8 @@ appId: com.gionho.app
 - takeScreenshot: 03-shrinkflation
 - tapOn:
     id: "back"
+
+# --- Price memory at two stores for milk (before any receipt is saved).
 - scrollUntilVisible:
     element:
       id: "item-open-牛乳"
@@ -51,9 +69,12 @@ appId: com.gionho.app
 - assertVisible: ".*¥248.*"
 - assertVisible: ".*西友三軒茶屋店.*"
 - assertVisible: ".*イオン渋谷店.*"
-- takeScreenshot: 04-prices
+- assertVisible: ".*2026-12-01.*"
+- takeScreenshot: 04-prices-two-stores
 - tapOn:
     id: "back"
+
+# --- Capture screen offers both photo routes.
 - tapOn:
     id: "capture-receipt"
 - assertVisible:
@@ -63,15 +84,83 @@ appId: com.gionho.app
 - takeScreenshot: 05-capture
 - tapOn:
     id: "back"
+
+# --- Pilot desk: turn the waiting receipt into a draft with the sample text.
+- tapOn:
+    id: "tab-settings"
+- scrollUntilVisible:
+    element:
+      id: "pilot-desk"
+    direction: DOWN
+- tapOn:
+    id: "pilot-desk"
+- tapOn:
+    id: "receipt-queue-item"
+- scrollUntilVisible:
+    element:
+      id: "sample-ocr"
+    direction: DOWN
+- tapOn:
+    id: "sample-ocr"
+- scrollUntilVisible:
+    element:
+      id: "mark-ready"
+    direction: DOWN
+- tapOn:
+    id: "mark-ready"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "back"
+
+# --- Review the seeded draft: JAN and the unknown new product are shown.
 - tapOn:
     id: "tab-lists"
 - tapOn:
     id: "receipt-draft"
+    index: 0
 - assertVisible: ".*4901234567894.*"
 - assertVisible: ".*新しいお菓子.*"
-- takeScreenshot: 06-review
+- takeScreenshot: 06-review-seed-draft
 - tapOn:
     id: "back"
+
+# --- Review the sample receipt, choose the store, SAVE it, and see it in the price book.
+- tapOn:
+    id: "receipt-draft"
+    index: 1
+- tapOn:
+    id: "branch-branch_aeon"
+- scrollUntilVisible:
+    element:
+      id: "save-receipt"
+    direction: DOWN
+- takeScreenshot: 07-review-before-save
+- tapOn:
+    id: "save-receipt"
+- assertVisible: ".*Saved 1 lines.*"
+- takeScreenshot: 08-receipt-saved
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "open-week-list"
+- scrollUntilVisible:
+    element:
+      id: "item-open-牛乳"
+    direction: UP
+- tapOn:
+    id: "item-open-牛乳"
+# The aeon price now carries the receipt date, the seiyu price is untouched.
+- assertVisible: ".*2026-12-06.*"
+- assertVisible: ".*¥218.*"
+- assertNotVisible: ".*2026-12-01.*"
+- takeScreenshot: 09-prices-after-receipt
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "back"
+
+# --- Shelf compare.
 - tapOn:
     id: "tab-compare"
 - scrollUntilVisible:
@@ -101,40 +190,19 @@ appId: com.gionho.app
 - tapOn:
     id: "compare-button"
 - assertVisible: ".*A is cheaper.*"
-- takeScreenshot: 07-compare
+- takeScreenshot: 10-compare
+
+# --- Language switch round trip.
 - tapOn:
     id: "tab-settings"
 - scrollUntilVisible:
-    element:
-      id: "pilot-desk"
-    direction: DOWN
-- tapOn:
-    id: "pilot-desk"
-- tapOn:
-    id: "receipt-queue-item"
-- scrollUntilVisible:
-    element:
-      id: "sample-ocr"
-    direction: DOWN
-- tapOn:
-    id: "sample-ocr"
-- assertVisible: ".*牛乳.*"
-- scrollUntilVisible:
-    element:
-      id: "mark-ready"
-    direction: DOWN
-- tapOn:
-    id: "mark-ready"
-- takeScreenshot: 08-receipt-sample
-- tapOn:
-    id: "back"
-- tapOn:
-    id: "back"
+    element: "日本語"
+    direction: UP
 - tapOn: "日本語"
 - assertVisible: ".*設定.*"
-- takeScreenshot: 09-lang-ja
+- takeScreenshot: 11-lang-ja
 - tapOn: "Tiếng Việt"
 - assertVisible: ".*Cài đặt.*"
-- takeScreenshot: 10-lang-vi
+- takeScreenshot: 12-lang-vi
 - tapOn: "English"
 - assertVisible: ".*Settings.*"

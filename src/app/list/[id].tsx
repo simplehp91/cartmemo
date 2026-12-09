@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { formatDate } from '@/domain/dates';
 import { formatMoney } from '@/domain/money';
 import { normalizeReceiptName } from '@/domain/normalize';
@@ -38,6 +38,7 @@ export default function ListDetailScreen() {
   const submit = (name: string) => {
     addItem(list.id, name);
     setDraft('');
+    Keyboard.dismiss(); // the undo bar lives at the bottom, behind the keyboard otherwise
   };
 
   return (
@@ -84,6 +85,8 @@ export default function ListDetailScreen() {
           value={draft}
           onChangeText={setDraft}
           onSubmitEditing={() => submit(draft)}
+          autoCorrect={false}
+          returnKeyType="done"
           placeholder={t('addItemPlaceholder')}
           placeholderTextColor={colors.muted}
           style={[styles.addInput, { color: colors.ink }]}
