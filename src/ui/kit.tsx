@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors, type Palette } from '@/ui/theme';
+import { testLabel } from './testLabel';
 
 export function Screen({
   children,
@@ -48,7 +49,7 @@ export function Header({ title, back = false, right }: { title: string; back?: b
       {back ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="back"
+          accessibilityLabel={testLabel("back")}
           testID="back"
           onPress={() => router.back()}
           hitSlop={10}
@@ -87,7 +88,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={testID}
+      accessibilityLabel={testLabel(testID)}
       testID={testID}
       disabled={disabled}
       onPress={onPress}
@@ -122,7 +123,7 @@ export function Field({
       {label ? <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text> : null}
       <TextInput
         testID={testID}
-        accessibilityLabel={testID}
+        accessibilityLabel={testLabel(testID)}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -152,7 +153,7 @@ export function Choice({
           <Pressable
             key={option.id}
             testID={option.testID}
-            accessibilityLabel={option.testID}
+            accessibilityLabel={testLabel(option.testID)}
             onPress={() => onChange(option.id)}
             style={[
               styles.choice,
@@ -189,7 +190,7 @@ export function Snackbar({ text, action, onAction }: { text: string; action: str
   return (
     <View style={[styles.snack, { backgroundColor: colors.ink }]}>
       <Text style={[styles.snackText, { color: colors.bg }]}>{text}</Text>
-      <Pressable testID="undo-action" accessibilityLabel="undo-action" onPress={onAction} hitSlop={8}>
+      <Pressable testID="undo-action" accessibilityLabel={testLabel("undo-action")} onPress={onAction} hitSlop={8}>
         <Text style={[styles.snackAction, { color: colors.green }]}>{action}</Text>
       </Pressable>
     </View>

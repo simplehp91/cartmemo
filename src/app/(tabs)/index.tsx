@@ -5,6 +5,7 @@ import { useHousehold } from '@/state/store';
 import { Button, Card, Field, Header, Meta, Screen } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 import { useState } from 'react';
+import { testLabel } from '@/ui/testLabel';
 
 export default function ListsScreen() {
   const { db, t, ready, addList } = useHousehold();
@@ -24,7 +25,7 @@ export default function ListsScreen() {
         <Pressable
           key={receipt.id}
           testID="receipt-processing"
-          accessibilityLabel="receipt-processing"
+          accessibilityLabel={testLabel("receipt-processing")}
           onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}
         >
           <Card><Meta tone="amber">{t('processingBanner')}</Meta></Card>
@@ -34,7 +35,7 @@ export default function ListsScreen() {
         <Pressable
           key={receipt.id}
           testID="receipt-draft"
-          accessibilityLabel="receipt-draft"
+          accessibilityLabel={testLabel("receipt-draft")}
           onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })}
         >
           <Card><Meta tone="green">{t('draftBanner')}</Meta></Card>
@@ -70,7 +71,7 @@ export default function ListsScreen() {
           <Pressable
             key={list.id}
             testID={list.id === 'list_week' ? 'open-week-list' : `open-list-${list.id}`}
-            accessibilityLabel={list.id === 'list_week' ? 'open-week-list' : `open-list-${list.id}`}
+            accessibilityLabel={testLabel(list.id === 'list_week' ? 'open-week-list' : `open-list-${list.id}`)}
             onPress={() => router.push({ pathname: '/list/[id]', params: { id: list.id } })}
           >
             <Card>

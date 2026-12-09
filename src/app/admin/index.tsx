@@ -5,6 +5,7 @@ import { pilotConfig } from '@/pilot/config';
 import { useHousehold } from '@/state/store';
 import { Card, Header, Meta, Screen } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
+import { testLabel } from '@/ui/testLabel';
 
 export default function AdminQueueScreen() {
   const { db, t, ready } = useHousehold();
@@ -25,7 +26,7 @@ export default function AdminQueueScreen() {
           <Pressable
             key={receipt.id}
             testID="receipt-queue-item"
-            accessibilityLabel="receipt-queue-item"
+            accessibilityLabel={testLabel("receipt-queue-item")}
             onPress={() => router.push({ pathname: '/admin/[id]', params: { id: receipt.id } })}
           >
             <Card>

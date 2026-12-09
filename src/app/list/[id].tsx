@@ -11,6 +11,7 @@ import type { ListItem } from '@/domain/types';
 import { useHousehold } from '@/state/store';
 import { Button, Header, Meta, Screen, Snackbar } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
+import { testLabel } from '@/ui/testLabel';
 
 export default function ListDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -79,7 +80,7 @@ export default function ListDetailScreen() {
       <View style={[styles.addRow, { backgroundColor: colors.card, borderColor: colors.line }]}>
         <TextInput
           testID="add-item-input"
-          accessibilityLabel="add-item-input"
+          accessibilityLabel={testLabel("add-item-input")}
           value={draft}
           onChangeText={setDraft}
           onSubmitEditing={() => submit(draft)}
@@ -89,7 +90,7 @@ export default function ListDetailScreen() {
         />
         <Pressable
           testID="add-item-button"
-          accessibilityLabel="add-item-button"
+          accessibilityLabel={testLabel("add-item-button")}
           onPress={() => submit(draft)}
           style={[styles.addButton, { backgroundColor: colors.green }]}
         >
@@ -131,7 +132,7 @@ export default function ListDetailScreen() {
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: item.checked }}
-                accessibilityLabel={`item-check-${item.name}`}
+                accessibilityLabel={testLabel(`item-check-${item.name}`)}
                 testID={`item-check-${item.name}`}
                 onPress={() => toggleItem(item.id)}
                 hitSlop={6}
@@ -143,7 +144,7 @@ export default function ListDetailScreen() {
               </Pressable>
               <Pressable
                 style={styles.itemBody}
-                accessibilityLabel={`item-open-${item.name}`}
+                accessibilityLabel={testLabel(`item-open-${item.name}`)}
                 testID={`item-open-${item.name}`}
                 onPress={() => {
                   if (item.productLineId) logPriceView(item.productLineId);
