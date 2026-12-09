@@ -147,10 +147,16 @@ appId: com.gionho.app
     index: 1
 - tapOn:
     id: "branch-branch_aeon"
-- scrollUntilVisible:
-    element:
-      id: "save-receipt"
-    direction: DOWN
+# Android reports this bottom-most button as not fully visible, so scroll only if it cannot be tapped.
+- runFlow:
+    when:
+      notVisible:
+        id: "save-receipt"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "save-receipt"
+          direction: DOWN
 - takeScreenshot: 07-review-before-save
 - tapOn:
     id: "save-receipt"
