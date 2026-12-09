@@ -53,33 +53,33 @@ appId: com.gionho.app
 - tapOn:
     id: "add-item-input"
     retryTapIfNoChange: true
-- inputText: "Banana"
+- inputText: "Quince"
 - tapOn:
     id: "add-item-button"
     retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
-      id: "item-check-Banana"
+      id: "item-check-Quince"
     direction: DOWN
 # Newly added: it is under "Still to buy", i.e. above the "Bought" section.
 - assertVisible:
-    id: "item-check-Banana"
+    id: "item-check-Quince"
     above:
       id: "section-bought"
 - tapOn:
-    id: "item-check-Banana"
+    id: "item-check-Quince"
 - assertVisible:
     id: "undo-action"
 # Ticked: the item moved below the "Bought" header.
 - assertVisible:
-    id: "item-check-Banana"
+    id: "item-check-Quince"
     below:
       id: "section-bought"
 - tapOn:
     id: "undo-action"
 # Undone: back under "Still to buy".
 - assertVisible:
-    id: "item-check-Banana"
+    id: "item-check-Quince"
     above:
       id: "section-bought"
 - takeScreenshot: 02-list-after-undo
