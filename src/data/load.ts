@@ -19,8 +19,10 @@ export function loadDatabase(raw: string): LoadResult {
   if (parsed.version !== 1) return { ok: false, reason: 'unreadable' };
   // Pilot rule: prices are always yen. Older documents may carry another currency setting.
   parsed.settings.currency = PILOT_CURRENCY;
-  parsed.outbox = parsed.outbox ?? [];
-  parsed.events = parsed.events ?? [];
+  // Default arrays a v1 document from an older build may lack, so later code never trips on undefined.
+  for (const key of ['lists', 'items', 'branches', 'chains', 'productLines', 'aliases', 'observations', 'receipts', 'outbox', 'events'] as const) {
+    if (!Array.isArray(parsed[key])) (parsed as unknown as Record<string, unknown>)[key] = [];
+  }
   return { ok: true, db: parsed };
 }
 

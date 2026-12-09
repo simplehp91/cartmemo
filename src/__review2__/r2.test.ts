@@ -60,7 +60,8 @@ describe('R2 sync with REAL mutations', () => {
     b = addItem(b, listId, 'パン', T(11));
     const aOut = a.outbox, bOut = b.outbox;
     a = applyRemoteOps(a, bOut, null); b = applyRemoteOps(b, aOut, null);
-    expect(a.productLines.filter((p) => p.name === 'パン')).toHaveLength(1);
+    // Adapted: the duplicate is kept as a tombstone (deletedAt) so a re-delivered create op cannot resurrect it.
+    expect(a.productLines.filter((p) => p.name === 'パン' && p.deletedAt == null)).toHaveLength(1);
   });
   it('Q3 delete on A, later tick/rename on B -> stays deleted; undo (restore) later revives with latest fields', () => {
     let { a, b, itemId } = twoDevices();
