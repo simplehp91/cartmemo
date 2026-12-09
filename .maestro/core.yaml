@@ -75,6 +75,10 @@ appId: com.gionho.app
     id: "back"
 
 # --- Capture screen offers both photo routes.
+- scrollUntilVisible:
+    element:
+      id: "capture-receipt"
+    direction: UP
 - tapOn:
     id: "capture-receipt"
 - assertVisible:
