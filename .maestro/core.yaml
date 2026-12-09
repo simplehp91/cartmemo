@@ -24,7 +24,6 @@ appId: com.gionho.app
     element:
       id: "item-check-Banana"
     direction: DOWN
-    centerElement: true
 # Newly added: it is under "Still to buy", i.e. above the "Bought" section.
 - assertVisible:
     id: "item-check-Banana"
@@ -50,7 +49,6 @@ appId: com.gionho.app
     element:
       id: "item-open-ポテトチップス"
     direction: UP
-    centerElement: true
 - tapOn:
     id: "item-open-ポテトチップス"
 - assertVisible: ".*This pack may have gotten smaller.*"
@@ -65,7 +63,6 @@ appId: com.gionho.app
     element:
       id: "item-open-牛乳"
     direction: UP
-    centerElement: true
 - tapOn:
     id: "item-open-牛乳"
 - assertVisible: ".*¥218.*"
@@ -107,14 +104,12 @@ appId: com.gionho.app
     element:
       id: "sample-ocr"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "sample-ocr"
 - scrollUntilVisible:
     element:
       id: "mark-ready"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "mark-ready"
 - tapOn:
@@ -144,7 +139,6 @@ appId: com.gionho.app
     element:
       id: "save-receipt"
     direction: DOWN
-    centerElement: true
 - takeScreenshot: 07-review-before-save
 - tapOn:
     id: "save-receipt"
@@ -158,7 +152,6 @@ appId: com.gionho.app
     element:
       id: "item-open-牛乳"
     direction: UP
-    centerElement: true
 - tapOn:
     id: "item-open-牛乳"
 # The aeon price now carries the receipt date, the seiyu price is untouched.
@@ -200,7 +193,6 @@ appId: com.gionho.app
     element:
       id: "compare-button"
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: "compare-button"
 - assertVisible: ".*A is cheaper.*"
@@ -212,7 +204,6 @@ appId: com.gionho.app
 - scrollUntilVisible:
     element: "日本語"
     direction: UP
-    centerElement: true
 - tapOn: "日本語"
 - assertVisible: ".*設定.*"
 - takeScreenshot: 11-lang-ja
