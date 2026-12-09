@@ -150,6 +150,15 @@ appId: com.gionho.app
 - takeScreenshot: 08-receipt-saved
 - tapOn:
     id: "back"
+- waitForAnimationToEnd
+# the first tap right after saving can be swallowed; retry once if we are still on the review screen
+- runFlow:
+    when:
+      notVisible:
+        id: "open-week-list"
+    commands:
+      - tapOn:
+          id: "back"
 - tapOn:
     id: "open-week-list"
 - scrollUntilVisible:
