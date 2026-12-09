@@ -11,9 +11,8 @@ adb install -r /tmp/apk/app-debug.apk
 adb shell wm size || true
 adb shell wm density || true
 if [ -n "${FONT_SCALE:-}" ]; then adb shell settings put system font_scale "$FONT_SCALE"; fi
-mapfile -t KV < <(bash scripts/ci/maestro-env.sh "${LANG_CODE:-en}" switch)
 ARGS=()
-for kv in "${KV[@]}"; do ARGS+=(-e "$kv"); done
+while IFS= read -r kv; do ARGS+=(-e "$kv"); done < <(bash scripts/ci/maestro-env.sh "${LANG_CODE:-en}" switch)
 RC=0
 maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir "$OUT" "${ARGS[@]}" .maestro/core.yaml || RC=$?
 adb exec-out screencap -p > e2e-artifacts/final-android.png || true

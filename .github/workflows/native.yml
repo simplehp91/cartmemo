@@ -168,9 +168,8 @@ jobs:
       - name: UI smoke
         run: |
           set -euo pipefail
-          mapfile -t KV < <(bash scripts/ci/maestro-env.sh "${{ matrix.lang }}" device)
           ARGS=()
-          for kv in "${KV[@]}"; do ARGS+=(-e "$kv"); done
+          while IFS= read -r kv; do ARGS+=(-e "$kv"); done < <(bash scripts/ci/maestro-env.sh "${{ matrix.lang }}" device)
           maestro test --debug-output e2e-artifacts/maestro-debug --test-output-dir e2e-artifacts/maestro "${ARGS[@]}" .maestro/core.yaml
       - name: Final simulator screenshot and UI tree
         if: always()
