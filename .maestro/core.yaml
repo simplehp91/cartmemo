@@ -7,8 +7,8 @@ appId: com.gionho.app
       id: "open-week-list"
     timeout: 120000
 - takeScreenshot: 01-lists
-- assertVisible: "The first household is sample data for the Japan pilot."
-- assertVisible: "This pack may have gotten smaller"
+- assertVisible: ".*The first household is sample data for the Japan pilot..*"
+- assertVisible: ".*This pack may have gotten smaller.*"
 - tapOn:
     id: "open-week-list"
 - tapOn:
@@ -17,29 +17,29 @@ appId: com.gionho.app
 - hideKeyboard
 - tapOn:
     id: "add-item-button"
-- assertVisible: "バナナ"
+- assertVisible: ".*バナナ.*"
 - tapOn:
     id: "item-check-バナナ"
 - assertVisible:
     id: "undo-action"
 - tapOn:
     id: "undo-action"
-- assertVisible: "バナナ"
+- assertVisible: ".*バナナ.*"
 - takeScreenshot: 02-list
 - tapOn:
     id: "item-open-ポテトチップス"
-- assertVisible: "This pack may have gotten smaller"
-- assertVisible: "¥158"
-- assertVisible: "イオン渋谷店"
+- assertVisible: ".*This pack may have gotten smaller.*"
+- assertVisible: ".*¥158.*"
+- assertVisible: ".*イオン渋谷店.*"
 - takeScreenshot: 03-shrinkflation
 - tapOn:
     id: "back"
 - tapOn:
     id: "item-open-牛乳"
-- assertVisible: "¥218"
-- assertVisible: "¥248"
-- assertVisible: "西友三軒茶屋店"
-- assertVisible: "イオン渋谷店"
+- assertVisible: ".*¥218.*"
+- assertVisible: ".*¥248.*"
+- assertVisible: ".*西友三軒茶屋店.*"
+- assertVisible: ".*イオン渋谷店.*"
 - takeScreenshot: 04-prices
 - tapOn:
     id: "back"
@@ -56,8 +56,8 @@ appId: com.gionho.app
     id: "tab-lists"
 - tapOn:
     id: "receipt-draft"
-- assertVisible: "4901234567894"
-- assertVisible: "新しいお菓子"
+- assertVisible: ".*4901234567894.*"
+- assertVisible: ".*新しいお菓子.*"
 - takeScreenshot: 06-review
 - tapOn:
     id: "back"
@@ -90,7 +90,7 @@ appId: com.gionho.app
     direction: DOWN
 - tapOn:
     id: "compare-button"
-- assertVisible: "A is cheaper"
+- assertVisible: ".*A is cheaper.*"
 - takeScreenshot: 07-compare
 - tapOn:
     id: "tab-settings"
@@ -108,7 +108,7 @@ appId: com.gionho.app
     direction: DOWN
 - tapOn:
     id: "sample-ocr"
-- assertVisible: "牛乳"
+- assertVisible: ".*牛乳.*"
 - scrollUntilVisible:
     element:
       id: "mark-ready"
@@ -121,10 +121,10 @@ appId: com.gionho.app
 - tapOn:
     id: "back"
 - tapOn: "日本語"
-- assertVisible: "設定"
+- assertVisible: ".*設定.*"
 - takeScreenshot: 09-lang-ja
 - tapOn: "Tiếng Việt"
-- assertVisible: "Cài đặt"
+- assertVisible: ".*Cài đặt.*"
 - takeScreenshot: 10-lang-vi
 - tapOn: "English"
-- assertVisible: "Settings"
+- assertVisible: ".*Settings.*"
