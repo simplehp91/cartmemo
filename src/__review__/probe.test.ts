@@ -197,8 +197,13 @@ describe('sync probes', () => {
     await a.push([itemOp('a1', '2026-12-07T10:00:00.000Z', { name: 'A offline item' })]);
     const got = await b.pull(cursorB, 'h');
     cursorB = got.cursor;
-    expect(got.ops.map((o) => o.entityId)).toEqual(['a1']);
-    expect((await b.pull(cursorB, 'h')).ops).toEqual([]);
+    // (overlap window, see below) b1 may be repeated here; a1 must be delivered.
+    expect(got.ops.map((o) => o.entityId)).toContain('a1');
+    // Round-2 N-1: pulls now re-read an overlap window (last 200 seqs) so a late-committing lower seq is not missed.
+    // A re-pull therefore repeats recent ops; they are deduped by opId when applied. Only ops that are NOT new may repeat.
+    const again = (await b.pull(cursorB, 'h')).ops.map((o) => o.entityId);
+    expect(again.every((id) => id === 'a1' || id === 'b1')).toBe(true);
+    expect((await b.pull(cursorB, 'h')).cursor).toBe(cursorB);
   });
   it('Y4 remote timestamps in Postgres format (+00:00, trimmed ms) order correctly against local Z timestamps', () => {
     const local = { id: 'i', updatedAt: '2026-12-07T01:00:00.120Z', deletedAt: null, name: 'local-older' } as unknown as ListItem;

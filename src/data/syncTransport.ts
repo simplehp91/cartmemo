@@ -42,6 +42,16 @@ export interface SessionStore {
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const PAGE = 500;
+const OVERLAP_SEQS = 200n;
+
+function rewind(seq: string): string {
+  try {
+    const n = BigInt(seq) - OVERLAP_SEQS;
+    return n > 0n ? n.toString() : '0';
+  } catch {
+    return '0';
+  }
+}
 
 /**
  * Supabase REST transport. Each device signs in anonymously (a real auth.uid()), so row-level
@@ -72,7 +82,11 @@ export class SupabaseSyncTransport implements SyncTransport {
   }
 
   async pull(cursor: string | null, householdId: string): Promise<{ ops: SyncOp[]; cursor: string | null }> {
-    let last = cursor ?? '0';
+    // Overlap window: `seq` is an identity value handed out at INSERT, so a row with a lower seq can commit
+    // after a reader already passed it (two devices pushing at the same moment). Re-reading the last
+    // OVERLAP_SEQS seqs catches those; applying an op twice is harmless (ops are deduped by opId).
+    const high = cursor ?? '0';
+    let last = rewind(high);
     const ops: SyncOp[] = [];
     for (;;) {
       const query = new URLSearchParams({
@@ -87,7 +101,7 @@ export class SupabaseSyncTransport implements SyncTransport {
       if (rows.length > 0) last = String(rows[rows.length - 1].seq);
       if (rows.length < PAGE) break;
     }
-    return { ops, cursor: ops.length > 0 ? last : cursor };
+    return { ops, cursor: ops.length > 0 && BigInt(last) > BigInt(high) ? last : cursor };
   }
 
   async ensureHousehold(householdId: string, name: string): Promise<void> {

@@ -133,6 +133,11 @@ appId: com.gionho.app
     direction: DOWN
 - assertVisible: ".*新しいお菓子.*"
 - takeScreenshot: 06-review-seed-draft
+# the header back arrow is scrolled off the top on Android
+- scrollUntilVisible:
+    element:
+      id: "back"
+    direction: UP
 - tapOn:
     id: "back"
 

@@ -57,6 +57,20 @@ function pushOp(db: Database, entity: SyncEntity, entityId: string, kind: SyncKi
   });
 }
 
+/**
+ * Op fields for a receipt-line edit: every line field whose value differs between `before` and `after`, encoded
+ * as `line:<lineId>:<field>` so the merge only touches that line. The receipt's own fieldTimes are stamped too.
+ */
+function lineEditFields(receipt: { fieldTimes?: Record<string, string> }, lineId: string, before: object, after: object, now: string): string[] {
+  const b = before as Record<string, unknown>;
+  const a = after as Record<string, unknown>;
+  const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k]));
+  const fields = keys.map((k) => `line:${lineId}:${k}`);
+  receipt.fieldTimes = { ...(receipt.fieldTimes ?? {}) };
+  for (const f of fields) receipt.fieldTimes[f] = now;
+  return fields;
+}
+
 function pushEvent(
   db: Database,
   name: string,
@@ -318,6 +332,7 @@ export function updateReceiptLine(
   const receipt = activeReceipt(next, receiptId);
   const line = receipt?.lines.find((row) => row.id === lineId);
   if (!receipt || !line) return db;
+  const before = { ...line };
   if (patch.pricePostDiscountMinor !== undefined) {
     line.pricePostDiscountMinor = patch.pricePostDiscountMinor;
     if (line.pricePreDiscountMinor == null) line.pricePreDiscountMinor = patch.pricePostDiscountMinor;
@@ -331,7 +346,7 @@ export function updateReceiptLine(
   line.sizeVerified = line.sizeAmount != null && line.sizeAmount > 0 && line.sizeUnit != null;
   Object.assign(line, recomputeLine(line));
   receipt.updatedAt = now;
-  pushOp(next, 'receipt', receipt.id, 'upsert', receipt, now);
+  pushOp(next, 'receipt', receipt.id, 'upsert', receipt, now, lineEditFields(receipt, lineId, before, line, now));
   return next;
 }
 
@@ -370,7 +385,7 @@ export function resolveReceiptLine(
     return db;
   }
   receipt.updatedAt = now;
-  pushOp(next, 'receipt', receipt.id, 'upsert', receipt, now);
+  pushOp(next, 'receipt', receipt.id, 'upsert', receipt, now, lineEditFields(receipt, lineId, line, receipt.lines[index], now));
   return next;
 }
 
@@ -570,6 +585,38 @@ export function updateSettings(
   return next;
 }
 
+/**
+ * Two devices that add the same item name while offline each create their own product line. After a merge,
+ * collapse product lines with the same normalized name into the oldest one (tie: smallest id, so both devices
+ * pick the same survivor) and re-point items, aliases, observations and receipt lines at it.
+ */
+function dedupeProductLines(db: Database): void {
+  const groups = new Map<string, ProductLine[]>();
+  for (const p of db.productLines) {
+    if (p.deletedAt != null) continue;
+    const key = normalizeReceiptName(p.name);
+    if (!key) continue;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  const remap = new Map<string, string>();
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const sorted = [...group].sort((x, y) => x.updatedAt.localeCompare(y.updatedAt) || x.id.localeCompare(y.id));
+    const keep = sorted[0];
+    for (const loser of sorted.slice(1)) {
+      remap.set(loser.id, keep.id);
+      loser.deletedAt = loser.updatedAt;
+    }
+  }
+  if (remap.size === 0) return;
+  const fix = <T extends { productLineId: string | null }>(row: T): T =>
+    row.productLineId != null && remap.has(row.productLineId) ? { ...row, productLineId: remap.get(row.productLineId)! } : row;
+  db.items = db.items.map(fix);
+  db.aliases = db.aliases.map(fix);
+  db.observations = db.observations.map(fix);
+  db.receipts = db.receipts.map((r) => ({ ...r, lines: r.lines.map(fix) }));
+}
+
 export function applyRemoteOps(db: Database, ops: SyncOp[], cursor: string | null): Database {
   const next = clone(db);
   next.lists = applyOps(next.lists, ops, 'list');
@@ -590,6 +637,7 @@ export function applyRemoteOps(db: Database, ops: SyncOp[], cursor: string | nul
   }
   const incomingIds = new Set(ops.map((op) => op.opId));
   next.outbox = next.outbox.filter((op) => !incomingIds.has(op.opId));
+  dedupeProductLines(next);
   next.syncCursor = cursor ?? next.syncCursor;
   next.lastSyncError = null;
   return next;
@@ -700,7 +748,8 @@ export function applyInvite(db: Database, invite: HouseholdInvite, now = nowIso(
   next.syncCursor = null;
   next.lastSyncError = null;
   next.remoteHouseholdId = invite.householdId; // the server added us when the token was redeemed
-  next.events = [];
+  // Keep the joiner's own pilot metric events, re-addressed to the household it joined.
+  next.events = next.events.map((event) => ({ ...event, householdId: invite.householdId }));
   next.outbox = reenqueueAll(next, false);
   return next;
 }

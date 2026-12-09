@@ -30,6 +30,7 @@ function mergeFields<T extends Versioned>(current: T, payload: T, op: SyncOp): T
   const next = { ...current } as Record<string, unknown> & Versioned;
   const times = { ...(current.fieldTimes ?? {}) };
   for (const field of op.fields ?? []) {
+    if (field.startsWith('line:')) continue; // handled per receipt line below
     const last = times[field] ?? times['*'] ?? '';
     if (last > op.updatedAt) continue;
     next[field] = (payload as unknown as Record<string, unknown>)[field];
@@ -39,6 +40,38 @@ function mergeFields<T extends Versioned>(current: T, payload: T, op: SyncOp): T
   next.updatedAt = current.updatedAt > op.updatedAt ? current.updatedAt : op.updatedAt;
   next.deletedAt = null;
   return next as unknown as T;
+}
+
+/**
+ * Receipt-line edits travel as `line:<lineId>:<field>` entries in op.fields, so two people editing different
+ * lines (or different fields of one line) of the same draft do not overwrite each other. Line times live in
+ * receipt.fieldTimes under the same key. A line the receiver does not have yet is appended from the payload.
+ */
+function mergeReceiptLines(current: ReceiptLike, payload: ReceiptLike, merged: ReceiptLike, op: SyncOp): ReceiptLike {
+  const lineFields = (op.fields ?? []).filter((f) => f.startsWith('line:'));
+  if (lineFields.length === 0) return merged;
+  const times = { ...(merged.fieldTimes ?? {}) };
+  const lines = (merged.lines ?? []).map((l) => ({ ...l }));
+  for (const key of lineFields) {
+    const [, lineId, field] = key.split(':');
+    const source = (payload.lines ?? []).find((l) => l.id === lineId);
+    if (!source) continue;
+    let target = lines.find((l) => l.id === lineId);
+    if (!target) {
+      lines.push({ ...source });
+      times[key] = op.updatedAt;
+      continue;
+    }
+    const last = times[key] ?? times['*'] ?? '';
+    if (last > op.updatedAt) continue;
+    target[field] = source[field];
+    times[key] = op.updatedAt;
+  }
+  return { ...merged, lines, fieldTimes: times };
+}
+
+interface ReceiptLike extends Versioned {
+  lines?: (Record<string, unknown> & { id: string })[];
 }
 
 function applyOne<T extends Versioned>(current: T | null, op: SyncOp): T | null {
@@ -58,7 +91,10 @@ function applyOne<T extends Versioned>(current: T | null, op: SyncOp): T | null 
     }
     return current;
   }
-  if (op.fields && op.fields.length > 0 && current) return mergeFields(current, payload, op);
+  if (op.fields && op.fields.length > 0 && current) {
+    const merged = mergeFields(current, payload, op);
+    return op.entity === 'receipt' ? mergeReceiptLines(current as never, payload as never, merged as never, op) as unknown as T : merged;
+  }
   if (current && current.updatedAt > op.updatedAt) return current;
   const times = op.fields ? Object.fromEntries(op.fields.map((field) => [field, op.updatedAt])) : { '*': op.updatedAt };
   return { ...payload, fieldTimes: times, id: op.entityId, deletedAt: null, updatedAt: op.updatedAt };

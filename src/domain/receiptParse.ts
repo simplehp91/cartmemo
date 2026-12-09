@@ -164,7 +164,7 @@ const DISCOUNT_WORDS = /値引き|値引|割引き|割引|ネビキ|ワリビキ
 
 function isPureDiscount(line: string): boolean {
   if (!DISCOUNT_WORDS.test(line)) return false;
-  const stripped = line.replace(/値引き|値引|割引き|割引|ネビキ|ワリビキ|クーポン|ディスカウント|円|¥|￥|\d|%|OFF|off|[-−－\s.,]/g, '');
+  const stripped = line.replace(/値引き|値引|割引き|割引|ネビキ|ワリビキ|クーポン|ディスカウント|円|¥|￥|\d|%|OFF|off|[▲△▼▽▲△▼▽−－\s.,-]/g, '');
   return stripped.length === 0;
 }
 
@@ -179,7 +179,8 @@ function discountPercent(line: string): number | null {
 const QUANTITY_LINE = /^(\d{1,3})\s*(?:個|コ|点|ヶ|ケ|本|枚)?\s*[x×*]\s*単?\s*(\d{1,7})\s*円?$/i;
 
 function discountAmount(line: string): number | null {
-  const match = line.match(/[-−－]\s*(\d{1,7})/);
+  // "-50", "▲50", and the register style "50-" (trailing minus) all mean a 50-yen discount.
+  const match = line.match(/[-−－▲△▼▽]\s*(\d{1,7})/) ?? line.match(/(\d{1,7})\s*[-−－]\s*$/);
   if (!match) return null;
   return Number(match[1]);
 }
