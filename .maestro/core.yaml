@@ -13,19 +13,27 @@ appId: com.gionho.app
     id: "open-week-list"
 - tapOn:
     id: "add-item-input"
-- inputText: "バナナ"
+- inputText: "Banana"
 - hideKeyboard
 - tapOn:
     id: "add-item-button"
-- assertVisible: ".*バナナ.*"
+- scrollUntilVisible:
+    element:
+      id: "item-check-Banana"
+    direction: DOWN
 - tapOn:
-    id: "item-check-バナナ"
+    id: "item-check-Banana"
 - assertVisible:
     id: "undo-action"
 - tapOn:
     id: "undo-action"
-- assertVisible: ".*バナナ.*"
+- assertVisible:
+    id: "item-check-Banana"
 - takeScreenshot: 02-list
+- scrollUntilVisible:
+    element:
+      id: "item-open-ポテトチップス"
+    direction: UP
 - tapOn:
     id: "item-open-ポテトチップス"
 - assertVisible: ".*This pack may have gotten smaller.*"
@@ -34,6 +42,10 @@ appId: com.gionho.app
 - takeScreenshot: 03-shrinkflation
 - tapOn:
     id: "back"
+- scrollUntilVisible:
+    element:
+      id: "item-open-牛乳"
+    direction: UP
 - tapOn:
     id: "item-open-牛乳"
 - assertVisible: ".*¥218.*"
