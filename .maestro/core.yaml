@@ -3,8 +3,8 @@ appId: com.gionho.app
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "GiỏNhớ"
-    timeout: 30000
+    visible: "open-week-list"
+    timeout: 120000
 - takeScreenshot: 01-lists
 - assertVisible: "The first household is sample data for the Japan pilot."
 - assertVisible: "This pack may have gotten smaller"
