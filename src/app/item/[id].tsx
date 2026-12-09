@@ -28,7 +28,7 @@ export default function ItemScreen() {
   const [name, setName] = useState<string | null>(null);
   if (!ready || !db || !itemId) return null;
   const item = db.items.find((row) => row.id === itemId && row.deletedAt == null);
-  if (!item) return <Screen><Header title={t('priceByBranch')} back /></Screen>;
+  if (!item) return <Screen><Header title={t('priceByBranch')} back testID="price-screen" /></Screen>;
 
   const prices = item.productLineId ? lastObservationPerBranch(db.observations, item.productLineId) : [];
   const hits = item.productLineId
@@ -41,7 +41,7 @@ export default function ItemScreen() {
 
   return (
     <Screen>
-      <Header title={t('priceByBranch')} back />
+      <Header title={t('priceByBranch')} back testID="price-screen" />
       <Field
         label={item.name}
         value={shownName}

@@ -15,11 +15,14 @@ appId: com.gionho.app
 # --- Add an item, tick it, undo the tick (ASCII name: Maestro cannot type Japanese on Android).
 - tapOn:
     id: "open-week-list"
+    retryTapIfNoChange: true
 - tapOn:
     id: "add-item-input"
+    retryTapIfNoChange: true
 - inputText: "Banana"
 - tapOn:
     id: "add-item-button"
+    retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "item-check-Banana"
@@ -51,12 +54,14 @@ appId: com.gionho.app
     direction: UP
 - tapOn:
     id: "item-open-ポテトチップス"
+    retryTapIfNoChange: true
 - assertVisible: ".*This pack may have gotten smaller.*"
 - assertVisible: ".*¥158.*"
 - assertVisible: ".*イオン渋谷店.*"
 - takeScreenshot: 03-shrinkflation
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 
 # --- Price memory at two stores for milk (before any receipt is saved).
 - scrollUntilVisible:
@@ -65,13 +70,16 @@ appId: com.gionho.app
     direction: UP
 - tapOn:
     id: "item-open-牛乳"
+    retryTapIfNoChange: true
 # a tap can be swallowed on iOS; retry once if the price screen did not open
 - runFlow:
     when:
-      notVisible: ".*Last price by store.*"
+      notVisible:
+        id: "price-screen"
     commands:
       - tapOn:
           id: "item-open-牛乳"
+          retryTapIfNoChange: true
 - assertVisible: ".*¥218.*"
 - assertVisible: ".*¥248.*"
 - assertVisible: ".*西友三軒茶屋店.*"
@@ -80,6 +88,7 @@ appId: com.gionho.app
 - takeScreenshot: 04-prices-two-stores
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 
 # --- Capture screen offers both photo routes.
 - scrollUntilVisible:
@@ -88,6 +97,7 @@ appId: com.gionho.app
     direction: UP
 - tapOn:
     id: "capture-receipt"
+    retryTapIfNoChange: true
 - assertVisible:
     id: "take-photo"
 - assertVisible:
@@ -95,14 +105,17 @@ appId: com.gionho.app
 - takeScreenshot: 05-capture
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 # leave the list screen, back to the tabs
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 
 # --- Pilot desk: turn the waiting receipt into a draft with the sample text.
 - waitForAnimationToEnd
 - tapOn:
     id: "tab-settings"
+    retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "pilot-desk"
@@ -111,6 +124,7 @@ appId: com.gionho.app
 - waitForAnimationToEnd
 - tapOn:
     id: "pilot-desk"
+    retryTapIfNoChange: true
 - runFlow:
     when:
       notVisible:
@@ -118,9 +132,11 @@ appId: com.gionho.app
     commands:
       - tapOn:
           id: "pilot-desk"
+          retryTapIfNoChange: true
 - waitForAnimationToEnd
 - tapOn:
     id: "receipt-queue-item"
+    retryTapIfNoChange: true
 - runFlow:
     when:
       notVisible:
@@ -132,6 +148,7 @@ appId: com.gionho.app
           direction: DOWN
 - tapOn:
     id: "sample-ocr"
+    retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "mark-ready"
@@ -139,13 +156,17 @@ appId: com.gionho.app
 - waitForAnimationToEnd
 - tapOn:
     id: "mark-ready"
+    retryTapIfNoChange: true
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 - tapOn:
     id: "tab-lists"
+    retryTapIfNoChange: true
 # mark-ready worked only if the processing banner is gone and the sample receipt is now a draft
 - runFlow:
     when:
@@ -154,6 +175,7 @@ appId: com.gionho.app
     commands:
       - tapOn:
           id: "tab-settings"
+          retryTapIfNoChange: true
       - scrollUntilVisible:
           element:
             id: "pilot-desk"
@@ -161,20 +183,26 @@ appId: com.gionho.app
           centerElement: true
       - tapOn:
           id: "pilot-desk"
+          retryTapIfNoChange: true
       - tapOn:
           id: "receipt-queue-item"
+          retryTapIfNoChange: true
       - scrollUntilVisible:
           element:
             id: "mark-ready"
           direction: DOWN
       - tapOn:
           id: "mark-ready"
+          retryTapIfNoChange: true
       - tapOn:
           id: "back"
+          retryTapIfNoChange: true
       - tapOn:
           id: "back"
+          retryTapIfNoChange: true
       - tapOn:
           id: "tab-lists"
+          retryTapIfNoChange: true
 - assertNotVisible:
     id: "receipt-processing-receipt_processing"
 - assertVisible:
@@ -183,6 +211,7 @@ appId: com.gionho.app
 # --- Review the seeded draft: JAN and the unknown new product are shown.
 - tapOn:
     id: "receipt-draft-receipt_draft"
+    retryTapIfNoChange: true
 # --- Review the seeded draft: JAN and the unknown new product are shown.
 - assertVisible: ".*4901234567894.*"
 - scrollUntilVisible:
@@ -197,20 +226,25 @@ appId: com.gionho.app
     direction: UP
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 
 # --- Review the sample receipt, choose the store, SAVE it, and see it in the price book.
 - tapOn:
     id: "receipt-draft-receipt_processing"
+    retryTapIfNoChange: true
 - tapOn:
     id: "branch-branch_aeon"
+    retryTapIfNoChange: true
 - takeScreenshot: 07-review-before-save
 - tapOn:
     id: "save-receipt"
+    retryTapIfNoChange: true
 # the status badge at the top turns to "Saved"; the "Saved N lines" notice sits lower in the page
 - assertVisible: "Saved"
 - takeScreenshot: 08-receipt-saved
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 - waitForAnimationToEnd
 # the first tap right after saving can be swallowed; retry once if we are still on the review screen
 - runFlow:
@@ -220,21 +254,26 @@ appId: com.gionho.app
     commands:
       - tapOn:
           id: "back"
+          retryTapIfNoChange: true
 - tapOn:
     id: "open-week-list"
+    retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "item-open-牛乳"
     direction: UP
 - tapOn:
     id: "item-open-牛乳"
+    retryTapIfNoChange: true
 # a tap can be swallowed on iOS; retry once if the price screen did not open
 - runFlow:
     when:
-      notVisible: ".*Last price by store.*"
+      notVisible:
+        id: "price-screen"
     commands:
       - tapOn:
           id: "item-open-牛乳"
+          retryTapIfNoChange: true
 # The aeon price now carries the receipt date, the seiyu price is untouched.
 - assertVisible: ".*2026-12-06.*"
 - assertVisible: ".*¥218.*"
@@ -242,12 +281,15 @@ appId: com.gionho.app
 - takeScreenshot: 09-prices-after-receipt
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 - tapOn:
     id: "back"
+    retryTapIfNoChange: true
 
 # --- Shelf compare.
 - tapOn:
     id: "tab-compare"
+    retryTapIfNoChange: true
 - scrollUntilVisible:
     element:
       id: "pack-a-price"
@@ -255,9 +297,11 @@ appId: com.gionho.app
     centerElement: true
 - tapOn:
     id: "pack-a-price"
+    retryTapIfNoChange: true
 - inputText: "200"
 - tapOn:
     id: "pack-a-size"
+    retryTapIfNoChange: true
 - inputText: "100"
 - scrollUntilVisible:
     element:
@@ -266,6 +310,7 @@ appId: com.gionho.app
     centerElement: true
 - tapOn:
     id: "pack-b-price"
+    retryTapIfNoChange: true
 - inputText: "300"
 # the number pad covers pack B's size field on Android
 - scroll
@@ -275,6 +320,7 @@ appId: com.gionho.app
     direction: DOWN
 - tapOn:
     id: "pack-b-size"
+    retryTapIfNoChange: true
 - inputText: "100"
 # dragging the page closes the number pad, which otherwise covers the button
 - scroll
@@ -284,12 +330,14 @@ appId: com.gionho.app
     direction: DOWN
 - tapOn:
     id: "compare-button"
+    retryTapIfNoChange: true
 - assertVisible: ".*A is cheaper.*"
 - takeScreenshot: 10-compare
 
 # --- Language switch round trip.
 - tapOn:
     id: "tab-settings"
+    retryTapIfNoChange: true
 - scrollUntilVisible:
     element: "日本語"
     direction: UP

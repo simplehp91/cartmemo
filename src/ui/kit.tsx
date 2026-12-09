@@ -43,7 +43,7 @@ export function Screen({
   );
 }
 
-export function Header({ title, back = false, right }: { title: string; back?: boolean; right?: ReactNode }) {
+export function Header({ title, back = false, right, testID }: { title: string; back?: boolean; right?: ReactNode; testID?: string }) {
   const colors = useColors();
   return (
     <View style={styles.header}>
@@ -61,7 +61,7 @@ export function Header({ title, back = false, right }: { title: string; back?: b
       ) : (
         <View style={styles.back} />
       )}
-      <Text style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
+      <Text testID={testID} accessibilityLabel={testLabel(testID)} style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
         {title}
       </Text>
       <View style={styles.headerRight}>{right}</View>
